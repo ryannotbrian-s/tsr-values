@@ -241,7 +241,7 @@ body.dark #casBal{color:#ffe14a}
 .wheelNum.red{color:#d92644}.wheelNum.blk{color:#14123a}.wheelNum.grn{color:#0f8a3c}
 body.dark .wheelNum.blk{color:#cfd6ff}
 #acctBtn{border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:13px;padding:7px 14px;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
-#acctBtn.in{background:#14123a;color:#ffe14a}
+#acctBtn.in:not([class*="t-"]){background:#14123a;color:#ffe14a}
 #acct{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(10,12,30,.65);padding:16px}
 #acct[hidden]{display:none}
 .acctCard{background:#fff;border:4px solid var(--ink);border-radius:20px;box-shadow:0 7px 0 var(--ink);padding:18px;width:min(360px,100%);color:var(--ink)}
@@ -1383,10 +1383,8 @@ function applyTitleToAcctBtn() {
     const curTitle = UI.title || "";
     if (curTitle) {
       acctBtn.classList.add(tSlug(curTitle));
-      acctBtn.textContent = `[${curTitle}] ${CURRENT_USER.username}`;
-    } else {
-      acctBtn.textContent = CURRENT_USER.username;
     }
+    acctBtn.textContent = CURRENT_USER.username;
     acctBtn.classList.add("in");
   } else {
     acctBtn.textContent = "Log in";
