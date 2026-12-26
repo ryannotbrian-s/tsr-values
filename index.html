@@ -222,10 +222,62 @@ body.dark .wheelNum.blk{color:#cfd6ff}
 body.cas-hide-tips #p-casino .card > p.muted{display:none}
 @keyframes casShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .cas-shake{animation:casShake .28s ease-in-out}
+
+/* New backgrounds & mutations */
+body.bg-aurora{background:linear-gradient(135deg,#071e26,#105c54 45%,#22d3ee 80%,#a78bfa) fixed}
+body.bg-galaxy{background:radial-gradient(circle at 25% 20%,#4c1d95,#1e1b4b 50%,#090d16) fixed}
+body.bg-lava{background:linear-gradient(180deg,#2b0606,#7c1d13 55%,#ea580c) fixed}
+body.bg-mut-shiny{background:linear-gradient(135deg,#fffbeb,#fde68a 45%,#fef08a) fixed}
+body.bg-mut-ghost{background:linear-gradient(160deg,#e2e8f0,#cbd5e1 60%,#94a3b8) fixed}
+body.bg-mut-haunted{background:linear-gradient(160deg,#1e1b2e,#3b1d5e 60%,#120e1c) fixed}
+body.bg-mut-bloodmoon{background:linear-gradient(160deg,#26040c,#7f1d1d 55%,#dc2626) fixed}
+body.bg-mut-frost{background:linear-gradient(160deg,#e0f2fe,#7dd3fc 55%,#0284c7) fixed}
+body.bg-mut-cursed{background:linear-gradient(160deg,#14131a,#2e1065 55%,#581c87) fixed}
+body.bg-mut-aurora{background:linear-gradient(135deg,#062925,#0f766e 50%,#34d399) fixed}
+body.bg-mut-galaxy{background:linear-gradient(135deg,#17153b,#312e81 55%,#6d28d9) fixed}
+body.bg-mut-electric{background:linear-gradient(160deg,#082f49,#0369a1 55%,#38bdf8) fixed}
+body.bg-mut-void{background:linear-gradient(160deg,#09090b,#18181b 60%,#3f3f46) fixed}
+
+/* Floating layer & particles */
+#fxLayer{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.fx-piece{position:absolute;top:-32px;will-change:transform,opacity;animation:fxFall var(--dur,7s) linear infinite;opacity:.85}
+@keyframes fxFall{
+  0%{transform:translate3d(0,-30px,0) rotate(0deg)}
+  50%{transform:translate3d(var(--drift,18px),50vh,0) rotate(180deg)}
+  100%{transform:translate3d(calc(var(--drift,18px)*-0.5),105vh,0) rotate(360deg)}
+}
+@keyframes fxTwinkle{
+  0%,100%{opacity:.25;transform:scale(.85)}
+  50%{opacity:1;transform:scale(1.25)}
+}
+.fx-star{animation:fxTwinkle var(--dur,2.4s) ease-in-out infinite}
+
+/* Extras: tap fade-ins, hover bounces, glow secret X, shine ungodly */
+@keyframes tapFadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.pane:not(.hide){animation:tapFadeIn .22s ease-out}
+.tb:hover,button.act:hover,.gb:hover{animation:hoverBounce .35s ease}
+@keyframes hoverBounce{0%,100%{transform:translateY(0)}45%{transform:translateY(-3px)}}
+.tier.t-secret-x,.t-secret-x{text-shadow:0 0 8px rgba(255,193,7,.85),0 0 16px rgba(245,124,0,.65);animation:secretXGlow 2s ease-in-out infinite}
+@keyframes secretXGlow{0%,100%{filter:drop-shadow(0 0 3px #ffb703)}50%{filter:drop-shadow(0 0 9px #ff7b00)}}
+.tier.t-godly,.t-ungodly{position:relative;overflow:hidden;box-shadow:0 0 10px rgba(255,210,31,.7)}
+.tier.t-godly::after,.t-ungodly::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.75) 50%,transparent 75%);transform:translateX(-120%);animation:ungodlyShine 2.4s linear infinite}
+@keyframes ungodlyShine{to{transform:translateX(120%)}}
+
+/* Tap sparkles & win confetti */
+.sparkle{position:fixed;pointer-events:none;z-index:40;font-size:14px;animation:sparkPop .55s ease-out forwards}
+@keyframes sparkPop{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% - var(--dy,28px))) scale(1.25)}}
+.confetti-bit{position:fixed;top:-14px;pointer-events:none;z-index:45;width:10px;height:14px;border-radius:2px;animation:confDrop var(--cdur,1.8s) ease-in forwards}
+@keyframes confDrop{0%{opacity:1;transform:translate3d(0,0,0) rotate(0deg)}100%{opacity:0;transform:translate3d(var(--cdx,0px),92vh,0) rotate(540deg)}}
+
+/* Stop all animations & effects when Animations off is selected */
+body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
+body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+<div id="fxLayer" aria-hidden="true"></div>
 <header>
   <div class="top">
     <div><h1>Tap Simulator: Reborn — value index</h1>
@@ -790,8 +842,8 @@ function calc(){
   if(!a||!b){vd.textContent="Add at least one pet to each side.";return;}
   const r=a/b;
   let lab,col;
-  if(r>1.25){lab=`Win for you — you give ${Math.round((r-1)*100)}% more than you receive.`;col="var(--green)";}
-  else if(r<0.8){lab=`Loss for you — you receive ${Math.round((1/r-1)*100)}% more than you give.`;col="var(--red)";}
+  if(r<0.8){lab=`Win for you — you receive ${Math.round((1/r-1)*100)}% more than you give.`;col="var(--green)";}
+  else if(r>1.25){lab=`Loss for you — you give ${Math.round((r-1)*100)}% more than you receive.`;col="var(--red)";}
   else{lab="Fair — inside 25% either way.";col="var(--muted)";}
   vd.innerHTML=`<span style="color:${col};font-weight:600">${lab}</span><div class="muted" style="margin-top:5px">Ratio ${r.toFixed(2)} : 1 · multipliers applied multiplicatively · every line rounded up</div>`;
 }
@@ -865,19 +917,113 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&!prof.hidden)showProfile(fal
 const UIKEY="tsr_ui";
 const TIERS=[["Secret I","o","#ffffff","#d40f2c"],["Secret II","o","#a3a7b3","#000000"],["Secret III","o","#7e2fe0","#000000"],["Secret X","o","#ffffff","#f57c00"],["Godly","p","#232a63","#ffc21a"],["Leaderboard","p","#ffffff","#0d7d74"],["Release","p","#ffffff","#1466e0"]];
 const SWATCH=["#d40f2c","#f57c00","#ffc21a","#16a34a","#0d9488","#1466e0","#7e2fe0","#db2777","#6b7280","#000000"];
-const LOOK=[["mode","Mode",[["light","Light"],["dark","Dark"]]],["bg","Background",[["sky","Sky and grass"],["sunset","Sunset"],["night","Night"],["candy","Candy"]]],["rows","Rows",[["normal","Roomy rows"],["compact","Compact rows"]]],["size","Text",[["normal","Normal text"],["big","Big text"]]],["anim","Animations",[["on","Animations on"],["still","Animations off"]]]];
+const LOOK=[
+  ["mode","Mode",[["light","Light"],["dark","Dark"]]],
+  ["bg","Background",[
+    ["sky","Sky and grass"],["sunset","Sunset"],["night","Night"],["candy","Candy"],
+    ["aurora","Aurora"],["galaxy","Galaxy"],["lava","Lava"],
+    ["mut-shiny","Mut: Shiny"],["mut-ghost","Mut: Ghost"],["mut-haunted","Mut: Haunted"],
+    ["mut-bloodmoon","Mut: Bloodmoon"],["mut-frost","Mut: Frost"],["mut-cursed","Mut: Cursed"],
+    ["mut-aurora","Mut: Aurora"],["mut-galaxy","Mut: Galaxy"],["mut-electric","Mut: Electric"],["mut-void","Mut: Void"]
+  ]],
+  ["floatFx","Floating",[["snow","Snow (Default)"],["stars","Twinkle stars"],["bubbles","Bubbles"],["coins","Falling coins"],["none","None"]]],
+  ["extrasFx","Extras",[["on","Sparkles & Glow/Shine"],["off","Off"]]],
+  ["confettiFx","Win Confetti",[["on","Confetti on win"],["off","Off"]]],
+  ["rows","Rows",[["normal","Roomy rows"],["compact","Compact rows"]]],
+  ["size","Text",[["normal","Normal text"],["big","Big text"]]],
+  ["anim","Animations",[["on","Animations on"],["still","Animations off"]]]
+];
 let UI={};
 try{UI=JSON.parse(localStorage.getItem(UIKEY))||{};}catch(e){}
 const tierCss=document.head.appendChild(document.createElement("style"));
 const slug=n=>n.toLowerCase().replace(/ /g,"-");
 const colorsOf=([n,,t,m])=>Object.assign({t,m},(UI.tiers||{})[n]);
+const ALL_BG_CLASSES=["sunset","night","candy","aurora","galaxy","lava","mut-shiny","mut-ghost","mut-haunted","mut-bloodmoon","mut-frost","mut-cursed","mut-aurora","mut-galaxy","mut-electric","mut-void"];
+function renderFloatingFx(){
+  const layer=document.getElementById("fxLayer");
+  if(!layer)return;
+  layer.replaceChildren();
+  if(UI.anim==="still")return;
+  const mode=UI.floatFx||"snow";
+  if(mode==="none")return;
+  const count=mode==="stars"?28:20;
+  for(let i=0;i<count;i++){
+    const el=document.createElement("span");
+    el.className="fx-piece"+(mode==="stars"?" fx-star":"");
+    el.style.left=((i*7.3+(i%3)*5)%98)+"%";
+    if(mode==="stars"){
+      el.textContent="✦";
+      el.style.top=((i*11)%88)+"%";
+      el.style.color="#ffe14a";
+      el.style.fontSize=(12+(i%4)*4)+"px";
+      el.style.setProperty("--dur",(1.8+(i%5)*0.5)+"s");
+    }else if(mode==="bubbles"){
+      el.textContent="🫧";
+      el.style.fontSize=(14+(i%3)*5)+"px";
+      el.style.setProperty("--drift",((i%2===0?1:-1)*(14+(i%4)*7))+"px");
+      el.style.setProperty("--dur",(6+(i%5)*1.4)+"s");
+      el.style.animationDelay=(-((i*1.3)%6))+"s";
+    }else if(mode==="coins"){
+      el.textContent="🪙";
+      el.style.fontSize=(14+(i%3)*4)+"px";
+      el.style.setProperty("--drift",((i%2===0?1:-1)*(10+(i%3)*6))+"px");
+      el.style.setProperty("--dur",(4.5+(i%5)*1.1)+"s");
+      el.style.animationDelay=(-((i*1.1)%5))+"s";
+    }else{
+      el.textContent="❄";
+      el.style.color="#ffffff";
+      el.style.fontSize=(12+(i%4)*4)+"px";
+      el.style.setProperty("--drift",((i%2===0?1:-1)*(16+(i%4)*8))+"px");
+      el.style.setProperty("--dur",(6.5+(i%5)*1.5)+"s");
+      el.style.animationDelay=(-((i*1.4)%7))+"s";
+    }
+    layer.append(el);
+  }
+}
+function spawnTapSparkles(x,y){
+  if(UI.anim==="still"||(UI.extrasFx||"on")==="off")return;
+  const glyphs=["✨","✦","⭐"];
+  for(let i=0;i<4;i++){
+    const sp=document.createElement("span");
+    sp.className="sparkle";
+    sp.textContent=glyphs[i%glyphs.length];
+    sp.style.left=x+"px";
+    sp.style.top=y+"px";
+    sp.style.setProperty("--dx",((i-1.5)*22)+"px");
+    sp.style.setProperty("--dy",(18+(i%2)*14)+"px");
+    document.body.append(sp);
+    setTimeout(()=>sp.remove(),580);
+  }
+}
+function spawnWinConfetti(){
+  if(UI.anim==="still"||(UI.confettiFx||"on")==="off")return;
+  const cols=["#ffd21f","#35d05a","#2f86f6","#ff5a6e","#a855f7","#22e4ff"];
+  for(let i=0;i<26;i++){
+    const bit=document.createElement("span");
+    bit.className="confetti-bit";
+    bit.style.left=((i*3.9)%96)+"%";
+    bit.style.background=cols[i%cols.length];
+    bit.style.setProperty("--cdx",((i%2===0?1:-1)*(20+(i%5)*16))+"px");
+    bit.style.setProperty("--cdur",(1.4+(i%4)*0.35)+"s");
+    document.body.append(bit);
+    setTimeout(()=>bit.remove(),2300);
+  }
+}
+document.addEventListener("pointerdown",e=>{
+  if(e.target.closest("button,.tb,.gb"))spawnTapSparkles(e.clientX,e.clientY);
+});
 function applyUI(){
   const c=document.body.classList;
   c.toggle("dark",UI.mode==="dark");
-  ["sunset","night","candy"].forEach(k=>c.toggle("bg-"+k,UI.bg===k));
+  ALL_BG_CLASSES.forEach(k=>c.toggle("bg-"+k,UI.bg===k));
   c.toggle("compact",UI.rows==="compact");c.toggle("big",UI.size==="big");c.toggle("still",UI.anim==="still");
+  c.toggle("no-extras",(UI.extrasFx||"on")==="off");
+  const extraRules=(UI.extrasFx||"on")==="off"
+    ?".tier.t-secret-x,.tier.t-godly,.tier.t-godly::after,.pane:not(.hide){animation:none!important;text-shadow:none!important;box-shadow:none!important}"
+    :"";
   tierCss.textContent=TIERS.map(row=>{const{t,m}=colorsOf(row),s=".tier.t-"+slug(row[0]);
-    return row[1]==="o"?`${s}${s}{color:${t};-webkit-text-stroke-color:${m}}`:`${s}${s}{color:${t};background:${m}}`;}).join("");
+    return row[1]==="o"?`${s}${s}{color:${t};-webkit-text-stroke-color:${m}}`:`${s}${s}{color:${t};background:${m}}`;}).join("")+extraRules;
+  renderFloatingFx();
   try{localStorage.setItem(UIKEY,JSON.stringify(UI));}catch(e){}
 }
 function setTier(name,key,val){
@@ -1447,11 +1593,35 @@ async function boardBuild() {
   boardPaint();
 }
 function boardPaint() {
-  if (!boardSnap) { boardOut.innerHTML = '<p class="muted">Log in to view the board.</p>'; return; }
-  if (!boardSnap.length) { boardOut.innerHTML = '<p class="muted">No accounts yet.</p>'; return; }
-  boardOut.innerHTML = boardSnap.map((r, i) =>
-    `<div class="boardRow${r.you ? " you" : ""}"><span class="rank">${i + 1}</span><span>${r.name}</span>
-     <span class="amt ${r.v > 0 ? "up" : r.v < 0 ? "down" : ""}">${r.v > 0 ? "+" : ""}${money(r.v)}</span></div>`).join("");
+  boardOut.replaceChildren();
+  if (!boardSnap) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = "Log in to view the board.";
+    boardOut.append(p);
+    return;
+  }
+  if (!boardSnap.length) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = "No accounts yet.";
+    boardOut.append(p);
+    return;
+  }
+  boardSnap.forEach((r, i) => {
+    const row = document.createElement("div");
+    row.className = "boardRow" + (r.you ? " you" : "");
+    const rank = document.createElement("span");
+    rank.className = "rank";
+    rank.textContent = String(i + 1);
+    const nameEl = document.createElement("span");
+    nameEl.textContent = String(r.name ?? "Player");
+    const amt = document.createElement("span");
+    amt.className = "amt " + (r.v > 0 ? "up" : r.v < 0 ? "down" : "");
+    amt.textContent = (r.v > 0 ? "+" : "") + money(r.v);
+    row.append(rank, nameEl, amt);
+    boardOut.append(row);
+  });
 }
 function boardTick() {
   if (!PROFILE) return;
@@ -1486,7 +1656,7 @@ document.getElementById("slotSpin").onclick=()=>{
     else if(res[0][0]===res[1][0]||res[1][0]===res[2][0]||res[0][0]===res[2][0])pay=bet;
     if(pay>0)give(pay);
     const label=res.map(s=>s[0]).join("");
-    if(pay>bet){out.textContent=`WIN +${money(pay-bet)}`;pushHist(slotHist,"slotHist",`${label} +${money(pay-bet)}`,"win");}
+    if(pay>bet){spawnWinConfetti();out.textContent=`WIN +${money(pay-bet)}`;pushHist(slotHist,"slotHist",`${label} +${money(pay-bet)}`,"win");}
     else if(pay===bet){out.textContent="Stake back";pushHist(slotHist,"slotHist",`${label} push`,"");}
     else{out.textContent="No match.";pushHist(slotHist,"slotHist",`${label} -${money(bet)}`,"lose");out.classList.add("cas-shake");setTimeout(()=>out.classList.remove("cas-shake"),300);}
     slotBusy=false;spinBtn.disabled=false;
@@ -1528,6 +1698,7 @@ document.getElementById("rSpin").onclick=()=>{
     else if(type==="d3")win=s>=25&&s<=36;
     else win=s===num;
     if(win){
+      spawnWinConfetti();
       const pay=type==="num"?bet*36:type.startsWith("d")?bet*3:bet*2;
       give(pay);
       out.textContent=`${s} — WIN +${money(pay-bet)}`;
@@ -1577,7 +1748,7 @@ document.getElementById("bjDeal").onclick=()=>{
   bj={on:true,deck:newDeck(),p:[],d:[],bet};
   bj.p.push(bj.deck.pop(),bj.deck.pop());bj.d.push(bj.deck.pop(),bj.deck.pop());
   bjDraw();bjOut.textContent="";
-  if(bjVal(bj.p)===21){const pay=Math.floor(bet*2.5);give(pay);bj.on=false;bjDraw();bjEnd(`Blackjack! +${money(pay-bet)}`);}
+  if(bjVal(bj.p)===21){const pay=Math.floor(bet*2.5);give(pay);bj.on=false;bjDraw();spawnWinConfetti();bjEnd(`Blackjack! +${money(pay-bet)}`);}
 };
 document.getElementById("bjHit").onclick=()=>{
   if(!bj.on)return;
@@ -1591,7 +1762,7 @@ function bjStand(){
   while(bjVal(bj.d)<17)bj.d.push(bj.deck.pop());
   bjDraw();
   const p=bjVal(bj.p),d=bjVal(bj.d);
-  if(d>21||p>d){const pay=bj.bet*2;give(pay);bjOut.textContent=`Dealer ${d} — WIN +${money(pay-bj.bet)}`;}
+  if(d>21||p>d){const pay=bj.bet*2;give(pay);spawnWinConfetti();bjOut.textContent=`Dealer ${d} — WIN +${money(pay-bj.bet)}`;}
   else if(p===d){give(bj.bet);bjOut.textContent=`Push at ${p}.`;}
   else bjOut.textContent=`Dealer ${d} beats ${p} — lost ${money(bj.bet)}`;
 }
@@ -1675,7 +1846,7 @@ document.getElementById("pkDraw").onclick=()=>{
   const sY=handScore(pk.you),s0=handScore(pk.b0),s1=handScore(pk.b1);
   const best=[["You",sY],["Bot Rook",s0],["Bot Vex",s1]].sort((a,b)=>cmp(b[1],a[1]));
   if(cmp(best[0][1],best[1][1])===0){give(50);pkOut.textContent=`Split pot — ${NAMES[sY[0]]} ties.`;return;}
-  if(best[0][0]==="You"){give(150);pkOut.textContent=`You win 150 — ${NAMES[sY[0]]}.`;}
+  if(best[0][0]==="You"){give(150);spawnWinConfetti();pkOut.textContent=`You win 150 — ${NAMES[sY[0]]}.`;}
   else pkOut.textContent=`${best[0][0]} wins with ${NAMES[best[0][1][0]]}. You had ${NAMES[sY[0]]}.`;
 };
 
