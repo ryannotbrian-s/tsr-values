@@ -200,6 +200,28 @@ body.dark .hatch-card.is-new{background:#113022}
 .hatch-shake{animation:eggShake .5s ease-in-out}
 @keyframes eggShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-10deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(8deg)}}
 
+
+/* Game help modal & Hold'em polish */
+.game-help-btn{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 var(--ink);font-family:inherit}
+.game-help-btn:hover{background:#fff5bf}
+.he-action-wrap{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.he-call-amt{font-size:10.5px;font-weight:800;color:var(--green);line-height:1;min-height:12px;white-space:nowrap}
+.he-hand-inline{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.he-hand-pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#ffd21f;color:#14123a;border:2px solid var(--ink);box-shadow:0 2px 0 var(--ink)}
+.he-blind-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.he-blind-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
+.he-blind-tag.bb{background:#ffe4e6;color:#9f1239}
+.he-blind-tag.sb{background:#fef3c7;color:#92400e}
+.he-blind-tag.dl{background:#e0e7ff;color:#3730a3}
+body.dark .he-hand-pill{background:#ffd21f;color:#14123a}
+#gameHelpModal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(10,12,30,.65);padding:16px}
+#gameHelpModal[hidden]{display:none}
+.helpCard{background:#fff;border:4px solid var(--ink);border-radius:20px;box-shadow:0 7px 0 var(--ink);padding:18px;width:min(480px,100%);max-height:85vh;overflow-y:auto;color:var(--ink)}
+.helpCard h3{font-size:19px;margin:0 0 8px}
+.helpCard ul{margin:6px 0 12px 18px;padding:0;font-size:13px;line-height:1.5}
+.helpCard li{margin-bottom:4px}
+body.dark .helpCard{background:#1b2048;color:#eef0ff}
+
 </style>
 <style>
 .tzGrid{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -517,6 +539,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
           <select id="slotBet"><option value="10">Bet 10</option><option value="50">Bet 50</option><option value="100">Bet 100</option><option value="250">Bet 250</option><option value="500">Bet 500</option><option value="1000">Bet 1,000</option><option value="custom">Custom…</option></select>
           <input id="slotCustom" type="number" min="1" step="1" placeholder="Custom bet" style="width:110px" hidden>
           <button class="act" id="slotSpin">Spin</button>
+          <button class="game-help-btn" type="button" data-help="slots">⚙ Settings / Rules</button>
         </div>
         <div class="out" id="slotOut"></div>
         <div class="histRow" id="slotHist" aria-label="Recent slot results"></div>
@@ -537,6 +560,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
           <select id="rAmt"><option value="10">10</option><option value="50">50</option><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option><option value="custom">Custom…</option></select>
           <input id="rCustom" type="number" min="1" step="1" placeholder="Custom bet" style="width:110px" hidden>
           <button class="act" id="rSpin">Spin</button>
+          <button class="game-help-btn" type="button" data-help="roul">⚙ Settings / Rules</button>
         </div>
         <div class="out" id="rOut"></div>
         <div class="histRow" id="rHist" aria-label="Recent roulette numbers"></div>
@@ -553,6 +577,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
           <button class="act" id="bjHit">Hit</button>
           <button class="act" id="bjStand">Stand</button>
           <button class="act" id="bjDouble">Double</button>
+          <button class="game-help-btn" type="button" data-help="bj">⚙ Settings / Rules</button>
         </div>
         <div class="out" id="bjOut"></div>
       </div>
@@ -565,6 +590,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         <div class="filters">
           <button class="act" id="pkDeal">Deal</button>
           <button class="act" id="pkDraw">Draw</button>
+          <button class="game-help-btn" type="button" data-help="poker">⚙ Settings / Rules</button>
         </div>
         <div class="out" id="pkOut"></div>
       </div>
@@ -588,7 +614,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
       </div>
             <div class="card game hide" id="g-holdem">
         <h3>Texas Hold'em (vs AI)</h3>
-        <p class="muted">Pick 2 to 8 AIs (<b>6 recommended</b>). Fewer AIs means lower max bets and smaller payouts—more AIs unlocks bigger stakes and bigger pots.</p>
+        <p class="muted">You are the <b>Big Blind</b> (your selected bet) and always act <b>last</b> after the AIs. One AI is the <b>Small Blind</b> (half your bet) and another AI is the <b>Dealer</b>.</p>
         <div class="filters">
           <label class="chk">AIs:
             <select id="heAiCount" aria-label="Number of AI opponents">
@@ -601,23 +627,33 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
               <option value="8">8 AIs (Full table · Max bet 2,500)</option>
             </select>
           </label>
-          <select id="heBet" aria-label="Hold'em buy-in / bet">
-            <option value="25">Bet 25</option>
-            <option value="50">Bet 50</option>
-            <option value="100" selected>Bet 100</option>
-            <option value="250">Bet 250</option>
-            <option value="500">Bet 500</option>
-            <option value="1000">Bet 1,000</option>
-            <option value="2500">Bet 2,500</option>
+          <select id="heBet" aria-label="Hold'em big blind / bet">
+            <option value="25">Big Blind 25</option>
+            <option value="50">Big Blind 50</option>
+            <option value="100" selected>Big Blind 100</option>
+            <option value="250">Big Blind 250</option>
+            <option value="500">Big Blind 500</option>
+            <option value="1000">Big Blind 1,000</option>
+            <option value="2500">Big Blind 2,500</option>
           </select>
           <button class="act" id="heDeal" type="button">Deal Hand</button>
-          <button class="act" id="heCall" type="button" disabled>Check / Call</button>
+          <div class="he-action-wrap">
+            <span class="he-call-amt" id="heCallAmt">Call: 0</span>
+            <button class="act" id="heCall" type="button" disabled>Check / Call</button>
+          </div>
+          <input id="heRaiseAmt" type="number" min="1" step="1" placeholder="Raise amt" style="width:100px" aria-label="Custom raise amount">
           <button class="act" id="heRaise" type="button" disabled>Raise</button>
           <button class="act" id="heFold" type="button" disabled>Fold</button>
+          <button class="game-help-btn" type="button" data-help="holdem">⚙ Settings / Rules</button>
         </div>
         <p class="muted" id="heLimits"></p>
+        <div class="he-blind-row" id="heBlinds">
+          <span class="he-blind-tag bb">You: Big Blind</span>
+          <span class="he-blind-tag sb">AI: Small Blind (½)</span>
+          <span class="he-blind-tag dl">AI: Dealer</span>
+        </div>
         <div class="seat"><div class="handHead"><b>Community Board</b><span class="handScore" id="heStage">Waiting</span></div><div class="hand" id="heBoard"></div></div>
-        <div class="seat"><div class="handHead"><b>Your Hole Cards</b><span class="handScore" id="heYouHand">—</span></div><div class="hand" id="heYou"></div></div>
+        <div class="seat"><div class="handHead"><b>Your Hole Cards</b><span class="handScore" id="heYouHand">—</span></div><div class="he-hand-inline"><div class="hand" id="heYou"></div><span class="he-hand-pill" id="heHandLabel" hidden></span></div></div>
         <div id="heTable" class="histRow"></div>
         <div class="out" id="heOut"></div>
       </div>
@@ -2659,6 +2695,70 @@ updateHatchProgress();
 buildTitleSettings();
 
 
+/* game rules / settings modal */
+const GAME_HELP = {
+  slots: {
+    title: "Egg Slots — How to Play",
+    html: `<ul>
+      <li>Pick a bet size (or choose <b>Custom…</b>) and hit <b>Spin</b>.</li>
+      <li><b>Three of a kind</b> pays the symbol's multiplier (🥚 2× up to 👑 1,000×).</li>
+      <li><b>Two of a kind</b> returns your stake (push).</li>
+      <li>Tip: You can change spin speed and default bet in the main <b>⚙ Settings</b> tab.</li>
+    </ul>`
+  },
+  roul: {
+    title: "Roulette — How to Play",
+    html: `<ul>
+      <li>Single-zero wheel (0–36). Choose a bet type, stake, and press <b>Spin</b>.</li>
+      <li><b>Red/Black, Odd/Even, 1–18/19–36</b> pay <b>2×</b>.</li>
+      <li><b>Dozens (1st/2nd/3rd)</b> pay <b>3×</b>.</li>
+      <li><b>Straight number (0–36)</b> pays <b>36×</b>.</li>
+    </ul>`
+  },
+  bj: {
+    title: "Blackjack — How to Play",
+    html: `<ul>
+      <li>Get closer to <b>21</b> than the dealer without going over (busting).</li>
+      <li>Number cards are face value, J/Q/K are 10, and Aces are 1 or 11.</li>
+      <li><b>Hit</b> to draw a card, <b>Stand</b> to keep your total, or <b>Double</b> to double your bet for one final card.</li>
+      <li>Dealer stands on 17. A natural Blackjack (21 on first 2 cards) pays <b>3:2</b>.</li>
+    </ul>`
+  },
+  poker: {
+    title: "5-Card Draw Poker — How to Play",
+    html: `<ul>
+      <li>Click <b>Deal</b> to ante 50 tokens against Bot Rook and Bot Vex.</li>
+      <li>Click any cards in your hand to mark them <b>DROP</b>, then click <b>Draw</b> to replace them.</li>
+      <li>Best 5-card poker hand wins the 150-token pot (High Card → Pair → Two Pair → Three of a Kind → Straight → Flush → Full House → Four of a Kind → Straight Flush).</li>
+    </ul>`
+  },
+  holdem: {
+    title: "Texas Hold'em (vs AI) — How to Play",
+    html: `<ul>
+      <li><b>Blinds &amp; Dealer:</b> You are the <b>Big Blind</b> (your selected bet). One AI is the <b>Small Blind</b> (half of your bet), and another AI is the <b>Dealer</b>.</li>
+      <li><b>Turn Order:</b> All AIs act <b>first</b> each round, and you always act <b>last</b> so you can see what they did before deciding.</li>
+      <li><b>Check / Call:</b> The label above the button shows the exact token amount to call (0 means Check).</li>
+      <li><b>Raise:</b> Enter a custom raise amount (must be more than the current call amount) and click <b>Raise</b>.</li>
+      <li><b>Your Hand:</b> Beside your hole cards, you'll see a live readout of your best hand (e.g., <i>"You have a pair of tens"</i>).</li>
+      <li><b>Rounds:</b> Pre-Flop (2 hole cards) → Flop (3 board cards) → Turn (4th) → River (5th) → Showdown. Best 5-card hand from your 2 hole cards + 5 community cards wins!</li>
+    </ul>`
+  }
+};
+const helpModal = document.getElementById("gameHelpModal");
+document.querySelectorAll(".game-help-btn").forEach(btn => {
+  btn.onclick = () => {
+    const info = GAME_HELP[btn.dataset.help];
+    if (!info || !helpModal) return;
+    document.getElementById("helpTitle").textContent = info.title;
+    document.getElementById("helpBody").innerHTML = info.html;
+    helpModal.hidden = false;
+  };
+});
+if (helpModal) {
+  document.getElementById("helpClose").onclick = () => { helpModal.hidden = true; };
+  helpModal.onclick = e => { if (e.target === helpModal) helpModal.hidden = true; };
+}
+
 /* texas hold'em vs AI */
 const HE_CONFIG = {
   2: { maxBet: 100,  potMult: 1.4, label: "2 AIs (Small table)" },
@@ -2670,7 +2770,36 @@ const HE_CONFIG = {
   8: { maxBet: 2500, potMult: 3.6, label: "8 AIs (High-roller table)" }
 };
 const AI_NAMES = ["Bot Cipher", "Bot Vex", "Bot Rook", "Bot Nova", "Bot Echo", "Bot Orion", "Bot Lynx", "Bot Flux"];
-let he = { active: false, deck: [], you: [], board: [], bots: [], pot: 0, bet: 0, stage: 0 };
+const RANK_WORDS = {"2":"twos","3":"threes","4":"fours","5":"fives","6":"sixes","7":"sevens","8":"eights","9":"nines","10":"tens","T":"tens","J":"jacks","Q":"queens","K":"kings","A":"aces"};
+const ORD_STR = "23456789TJQKA";
+const rankWord = idx => RANK_WORDS[ORD_STR[idx]] || "cards";
+const rankSingle = idx => (idx === 8 ? "10" : ORD_STR[idx] || "");
+
+function heFriendlyHand(cards) {
+  if (!cards || cards.length < 2) return "";
+  if (cards.length < 5) {
+    const r0 = cards[0].r, r1 = cards[1].r;
+    if (r0 === r1) return `You have a pair of ${RANK_WORDS[r0] || r0 + "s"}`;
+    return `You have ${r0} and ${r1} high`;
+  }
+  const sc = heEval7(cards);
+  const cat = sc[0];
+  if (cat === 8) return "You have a straight flush!";
+  if (cat === 7) return `You have four ${rankWord(sc[1])}`;
+  if (cat === 6) return `You have a full house (${rankWord(sc[1])} full of ${rankWord(sc[2])})`;
+  if (cat === 5) return "You have a flush";
+  if (cat === 4) return "You have a straight";
+  if (cat === 3) return `You have three ${rankWord(sc[1])}`;
+  if (cat === 2) return `You have two pair (${rankWord(sc[1])} & ${rankWord(sc[2])})`;
+  if (cat === 1) return `You have a pair of ${rankWord(sc[1])}`;
+  return `You have ${rankSingle(sc[1])} high`;
+}
+
+let he = {
+  active: false, deck: [], you: [], board: [], bots: [],
+  pot: 0, bet: 0, smallBlind: 0, stage: 0, toCall: 0,
+  sbIdx: 0, dealerIdx: 1
+};
 
 function heGetConfig() {
   const n = Math.max(2, Math.min(8, parseInt(document.getElementById("heAiCount")?.value || "6", 10) || 6));
@@ -2691,11 +2820,10 @@ function heSyncLimitsUI() {
     }
   }
   if (limEl) {
-    limEl.textContent = `${cfg.label}: max bet ${money(cfg.maxBet)} tokens · pot payout scale ${cfg.potMult}×. Fewer AIs = lower max bet & smaller wins.`;
+    limEl.textContent = `${cfg.label}: max Big Blind ${money(cfg.maxBet)} tokens · pot payout scale ${cfg.potMult}×. Small Blind = half of Big Blind.`;
   }
 }
 function heEval7(cards) {
-  // Evaluate best 5-card hand from up to 7 cards using existing handScore on 5-card combos
   if (cards.length < 5) return [0];
   let best = null;
   const n = cards.length;
@@ -2715,9 +2843,14 @@ function heEval7(cards) {
 }
 function heSyncBtns() {
   const d = document.getElementById("heDeal"), c = document.getElementById("heCall"),
-        r = document.getElementById("heRaise"), f = document.getElementById("heFold");
+        r = document.getElementById("heRaise"), f = document.getElementById("heFold"),
+        ca = document.getElementById("heCallAmt");
   if (d) d.disabled = he.active;
-  if (c) c.disabled = !he.active;
+  if (c) {
+    c.disabled = !he.active;
+    c.textContent = he.toCall > 0 ? "Call" : "Check / Call";
+  }
+  if (ca) ca.textContent = he.active ? (he.toCall > 0 ? `Call: ${money(he.toCall)}` : "Check: 0") : "Call: 0";
   if (r) r.disabled = !he.active;
   if (f) f.disabled = !he.active;
 }
@@ -2726,7 +2859,9 @@ function heRender(revealBots) {
   const youEl = document.getElementById("heYou");
   const stageEl = document.getElementById("heStage");
   const youHandEl = document.getElementById("heYouHand");
+  const handPill = document.getElementById("heHandLabel");
   const tblEl = document.getElementById("heTable");
+  const blindEl = document.getElementById("heBlinds");
   if (!boardEl || !youEl) return;
 
   boardEl.innerHTML = he.board.map(cardHTML).join("") || '<span class="muted">No community cards yet</span>';
@@ -2735,20 +2870,63 @@ function heRender(revealBots) {
   if (stageEl) stageEl.textContent = `${stages[he.stage] || "Table"} · Pot: ${money(he.pot)}`;
 
   if (he.you.length >= 2) {
-    const combo = he.board.length >= 3 ? heEval7([...he.you, ...he.board]) : handScore([...he.you, {r:"2",s:"♠",k:"s"}, {r:"3",s:"♣",k:"c"}, {r:"4",s:"♦",k:"d"}]);
-    if (youHandEl) youHandEl.textContent = he.board.length >= 3 ? NAMES[combo[0]] : "Hole cards dealt";
-  } else if (youHandEl) {
-    youHandEl.textContent = "—";
+    const desc = heFriendlyHand([...he.you, ...he.board]);
+    if (youHandEl) youHandEl.textContent = he.board.length >= 3 ? NAMES[heEval7([...he.you, ...he.board])[0]] : "Hole cards dealt";
+    if (handPill) {
+      handPill.textContent = desc;
+      handPill.hidden = false;
+    }
+  } else {
+    if (youHandEl) youHandEl.textContent = "—";
+    if (handPill) handPill.hidden = true;
+  }
+
+  if (blindEl && he.bots.length >= 2) {
+    const sbName = he.bots[he.sbIdx]?.name || "AI";
+    const dlName = he.bots[he.dealerIdx]?.name || "AI";
+    blindEl.innerHTML = `
+      <span class="he-blind-tag bb">You: Big Blind (${money(he.bet)})</span>
+      <span class="he-blind-tag sb">${sbName}: Small Blind (${money(he.smallBlind)})</span>
+      <span class="he-blind-tag dl">${dlName}: Dealer</span>
+    `;
   }
 
   if (tblEl) {
-    tblEl.innerHTML = he.bots.map(b => {
+    tblEl.innerHTML = he.bots.map((b, idx) => {
+      const role = idx === he.sbIdx ? " [SB]" : idx === he.dealerIdx ? " [D]" : "";
       const status = b.folded ? "Folded" : (revealBots && he.board.length >= 3 ? NAMES[heEval7([...b.hand, ...he.board])[0]] : (b.lastAct || "In"));
-      return `<span class="histChip${b.folded ? " lose" : ""}">${b.name}: ${status}</span>`;
+      return `<span class="histChip${b.folded ? " lose" : ""}">${b.name}${role}: ${status}</span>`;
     }).join("");
   }
   heSyncBtns();
 }
+
+// All AIs act FIRST, then you act last
+function heRunBotsFirst() {
+  let maxRaise = 0;
+  he.bots.forEach(b => {
+    if (b.folded) return;
+    const roll = Math.random();
+    if (he.stage >= 3 && roll < 0.2) {
+      b.folded = true;
+      b.lastAct = "Folded";
+    } else if (roll > 0.72) {
+      const rAmt = Math.max(10, Math.round(he.bet * (0.2 + Math.random() * 0.25)));
+      b.lastAct = `Raised ${money(rAmt)}`;
+      he.pot += rAmt;
+      if (rAmt > maxRaise) maxRaise = rAmt;
+    } else if (roll > 0.35) {
+      b.lastAct = "Called";
+      he.pot += Math.max(10, Math.round(he.bet * 0.15));
+    } else {
+      b.lastAct = "Checked";
+    }
+  });
+  he.toCall = maxRaise;
+  const raiseIn = document.getElementById("heRaiseAmt");
+  if (raiseIn) raiseIn.placeholder = `>${he.toCall}`;
+}
+
 function heAdvanceStage(extraPot) {
   he.pot += extraPot;
   if (he.stage === 1) {
@@ -2763,29 +2941,24 @@ function heAdvanceStage(extraPot) {
   } else {
     he.stage = 5;
   }
-  // Bot decisions
-  he.bots.forEach(b => {
-    if (b.folded) return;
-    const roll = Math.random();
-    if (he.stage >= 3 && roll < 0.22) {
-      b.folded = true;
-    } else if (roll < 0.55) {
-      b.lastAct = "Called";
-      he.pot += Math.max(10, Math.round(he.bet * 0.25));
-    } else {
-      b.lastAct = "Checked";
-    }
-  });
   if (he.stage >= 5) {
     heShowdown();
   } else {
+    heRunBotsFirst();
     heRender(false);
-    document.getElementById("heOut").textContent = `Pot is ${money(he.pot)}. Check/Call, Raise, or Fold.`;
+    const out = document.getElementById("heOut");
+    if (out) {
+      out.textContent = he.toCall > 0
+        ? `AIs acted first — ${money(he.toCall)} to call. You act last: Call, Raise more than ${money(he.toCall)}, or Fold.`
+        : `AIs acted first (checked/called). You act last: Check/Call, Raise, or Fold.`;
+    }
   }
 }
+
 function heShowdown() {
   while (he.board.length < 5) he.board.push(he.deck.pop());
   he.active = false;
+  he.toCall = 0;
   heRender(true);
   const cfg = heGetConfig();
   const youScore = heEval7([...he.you, ...he.board]);
@@ -2800,12 +2973,13 @@ function heShowdown() {
     const payout = Math.max(he.bet + 10, Math.round(he.pot * cfg.potMult * 0.5));
     give(payout);
     spawnWinConfetti();
-    if (out) out.textContent = `You win ${money(payout)} tokens with ${NAMES[youScore[0]]}!`;
+    if (out) out.textContent = `You win ${money(payout)} tokens! ${heFriendlyHand([...he.you, ...he.board])}.`;
   } else {
-    if (out) out.textContent = `${winner.name} wins the pot with ${NAMES[winner.score[0]]}. You had ${NAMES[youScore[0]]}.`;
+    if (out) out.textContent = `${winner.name} wins the pot with ${NAMES[winner.score[0]]}. ${heFriendlyHand([...he.you, ...he.board])}.`;
   }
   heSyncBtns();
 }
+
 const heAiSel = document.getElementById("heAiCount");
 if (heAiSel) heAiSel.addEventListener("change", heSyncLimitsUI);
 heSyncLimitsUI();
@@ -2817,30 +2991,46 @@ document.getElementById("heDeal").onclick = () => {
   const betSel = document.getElementById("heBet");
   const bet = Math.min(cfg.maxBet, Math.max(10, +(betSel?.value || 100)));
   if (!confirmBigBet(bet) || !take(bet)) return;
+  const sbAmt = Math.max(5, Math.floor(bet / 2));
   const d = newDeck();
   const bots = [];
   for (let i = 0; i < cfg.count; i++) {
     bots.push({ name: AI_NAMES[i % AI_NAMES.length], hand: [d.pop(), d.pop()], folded: false, lastAct: "In" });
   }
-  const initPot = bet + bots.length * Math.max(10, Math.round(bet * 0.5));
-  he = { active: true, deck: d, you: [d.pop(), d.pop()], board: [], bots, pot: initPot, bet, stage: 1 };
+  const initPot = bet + sbAmt + Math.max(0, bots.length - 1) * Math.max(10, Math.round(bet * 0.25));
+  he = {
+    active: true, deck: d, you: [d.pop(), d.pop()], board: [], bots,
+    pot: initPot, bet, smallBlind: sbAmt, stage: 1, toCall: 0,
+    sbIdx: 0, dealerIdx: Math.min(1, bots.length - 1)
+  };
+  heRunBotsFirst();
   heRender(false);
-  document.getElementById("heOut").textContent = `Dealt against ${cfg.count} AIs (${cfg.label}). Pot: ${money(initPot)}.`;
+  document.getElementById("heOut").textContent =
+    `Dealt! You are Big Blind (${money(bet)}). ${bots[0].name} is Small Blind (${money(sbAmt)}). AIs acted first — you are last to act!`;
 };
 document.getElementById("heCall").onclick = () => {
   if (!he.active) return;
-  heAdvanceStage(Math.max(10, Math.round(he.bet * 0.25)));
+  const callAmt = he.toCall || 0;
+  if (callAmt > 0 && !take(callAmt)) return;
+  heAdvanceStage(callAmt);
 };
 document.getElementById("heRaise").onclick = () => {
   if (!he.active) return;
-  const cfg = heGetConfig();
-  const raiseAmt = Math.min(cfg.maxBet, Math.max(20, Math.round(he.bet * 0.5)));
-  if (!take(raiseAmt)) return;
-  heAdvanceStage(raiseAmt);
+  const raiseIn = document.getElementById("heRaiseAmt");
+  const customVal = Math.floor(Number(raiseIn?.value || 0));
+  const minRaise = he.toCall + 1;
+  if (!Number.isFinite(customVal) || customVal < minRaise) {
+    document.getElementById("heOut").textContent = `Enter a raise amount greater than ${money(he.toCall)} (at least ${money(minRaise)}).`;
+    return;
+  }
+  if (!confirmBigBet(customVal) || !take(customVal)) return;
+  if (raiseIn) raiseIn.value = "";
+  heAdvanceStage(customVal);
 };
 document.getElementById("heFold").onclick = () => {
   if (!he.active) return;
   he.active = false;
+  he.toCall = 0;
   heRender(true);
   document.getElementById("heOut").textContent = `You folded. Lost ${money(he.bet)} tokens.`;
 };
@@ -2849,5 +3039,12 @@ applyGameVisibility("slots");
 initAuth();
 tick();
 </script>
+<div id="gameHelpModal" role="dialog" aria-modal="true" aria-label="Game rules and settings" hidden>
+  <div class="helpCard">
+    <h3 id="helpTitle">How to Play</h3>
+    <div id="helpBody"></div>
+    <button class="act" id="helpClose" type="button" style="width:100%">Close</button>
+  </div>
+</div>
 </body>
 </html>
