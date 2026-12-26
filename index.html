@@ -222,6 +222,11 @@ body.dark .he-hand-pill{background:#ffd21f;color:#14123a}
 .helpCard li{margin-bottom:4px}
 body.dark .helpCard{background:#1b2048;color:#eef0ff}
 
+
+.saveTransferBox{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.saveTransferBox textarea{width:100%;min-height:78px;margin-top:8px;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font:12px ui-monospace,monospace}
+body.dark .saveTransferBox textarea{background:#10142f}
+
 </style>
 <style>
 .tzGrid{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -695,6 +700,18 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
     </div>
     <button class="act" id="setReset" type="button">Reset to default</button>
     <p class="muted">Settings are saved in this browser only.</p>
+      <div class="saveTransferBox">
+        <b style="display:block;font-size:12px">Transfer Save Between Local File &amp; Live Site</b>
+        <p class="muted" style="margin:4px 0 8px">Export a save code or JSON file here, then paste/import it on another device or URL.</p>
+        <div class="filters" style="margin-bottom:6px">
+          <button class="act" id="expSaveCodeBtn" type="button">Export Save Code</button>
+          <button class="act" id="dlSaveJsonBtn" type="button">Download .json</button>
+          <button class="act" id="impSaveCodeBtn" type="button">Import Save Code</button>
+        </div>
+        <textarea id="saveTransferArea" placeholder="Paste an exported save code or JSON save here, then click Import Save Code..."></textarea>
+        <p class="muted" id="saveTransferMsg"></p>
+      </div>
+
   </section>
 </main>
 <footer>Created by RyanNotBrians (Dfw_Crypt0) with the help of AI research and AI technology.</footer>
@@ -717,6 +734,18 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
     <p class="err" id="acctErr"></p>
     <button class="act" id="acctGo" type="button" style="width:100%">Log in</button>
     <button class="act" id="acctOut" type="button" style="width:100%;margin-top:8px;background:#ff5a6e;color:#fff" hidden>Log out</button>
+    <div id="shareCodeBox" style="margin-top:10px;border-top:2px solid var(--line);padding-top:10px" hidden>
+      <div style="display:flex;gap:6px">
+        <button class="act" id="acctShareBtn" type="button" style="flex:1;background:#ffd21f;color:var(--ink)">Share Code</button>
+        <button class="act" id="acctCopyCodeBtn" type="button" style="background:#fff;color:var(--ink)">Copy</button>
+      </div>
+      <textarea id="acctShareOut" rows="3" readonly placeholder="Click Share Code while logged in to generate a code..." style="width:100%;margin-top:6px;padding:7px;border:2px solid var(--line);border-radius:10px;font:11px ui-monospace,monospace;background:var(--card);color:var(--fg)"></textarea>
+    </div>
+    <div id="shareLoginBox" style="margin-top:10px;border-top:2px solid var(--line);padding-top:10px">
+      <b style="display:block;font-size:12px;margin-bottom:4px">Login with Share Code</b>
+      <textarea id="acctShareIn" rows="2" placeholder="Paste a share code here..." style="width:100%;padding:7px;border:2px solid var(--line);border-radius:10px;font:11px ui-monospace,monospace;background:var(--card);color:var(--fg)"></textarea>
+      <button class="act" id="acctShareLoginBtn" type="button" style="width:100%;margin-top:6px;background:#2f86f6;color:#fff">Login with Share Code</button>
+    </div>
     <button class="act" id="acctClose" type="button" style="width:100%;margin-top:8px;background:#fff">Close</button>
   </div>
 </div>
@@ -1519,10 +1548,16 @@ function acctRender() {
     PROFILE = blankProfile(CURRENT_USER.id, CURRENT_USER.username);
   }
   applyTitleToAcctBtn();
+  const shareBox = document.getElementById("shareCodeBox");
+  const shareLoginBox = document.getElementById("shareLoginBox");
   if (CURRENT_USER) {
     acctOut.hidden = false;
+    if (shareBox) shareBox.hidden = false;
+    if (shareLoginBox) shareLoginBox.hidden = true;
   } else {
     acctOut.hidden = true;
+    if (shareBox) shareBox.hidden = true;
+    if (shareLoginBox) shareLoginBox.hidden = false;
   }
   document.getElementById("casGate").hidden = !!CURRENT_USER;
   document.getElementById("casBody").hidden = !CURRENT_USER;
@@ -3034,6 +3069,198 @@ document.getElementById("heFold").onclick = () => {
   heRender(true);
   document.getElementById("heOut").textContent = `You folded. Lost ${money(he.bet)} tokens.`;
 };
+
+
+function collectPortableSave() {
+  const payload = {
+    app: "TapSimulatorRebornValueIndex",
+    exportedAt: new Date().toISOString(),
+    user: CURRENT_USER ? { id: CURRENT_USER.id, username: CURRENT_USER.username } : null,
+    profile: PROFILE ? Object.assign({}, PROFILE) : null,
+    indexState: S,
+    uiState: UI,
+    records: loadRec(),
+    hatch: typeof loadHatch === "function" ? loadHatch() : null
+  };
+  return payload;
+}
+function encodePortableSave(obj) {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+}
+function decodePortableSave(raw) {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) throw new Error("Empty save string");
+  if (trimmed.startsWith("{")) return JSON.parse(trimmed);
+  return JSON.parse(decodeURIComponent(escape(atob(trimmed))));
+}
+function applyPortableSave(obj) {
+  if (!obj || typeof obj !== "object") throw new Error("Invalid save data");
+  if (obj.indexState && typeof obj.indexState === "object") {
+    S = Object.assign({ val: {}, log: [], stamp: null, run: 0 }, obj.indexState);
+    save();
+  }
+  if (obj.uiState && typeof obj.uiState === "object") {
+    UI = Object.assign({}, UI, obj.uiState);
+    applyUI();
+    if (typeof buildSettings === "function") buildSettings();
+    if (typeof buildTitleSettings === "function") buildTitleSettings();
+  }
+  if (obj.profile && typeof obj.profile === "object") {
+    const targetId = CURRENT_USER?.id || obj.user?.id || obj.profile.id;
+    const targetName = CURRENT_USER?.username || obj.user?.username || obj.profile.username || "Player";
+    if (!CURRENT_USER && targetId) {
+      CURRENT_USER = { id: targetId, username: targetName };
+    }
+    PROFILE = Object.assign(blankProfile(targetId || "local", targetName), obj.profile, {
+      id: targetId || obj.profile.id || "local",
+      username: targetName
+    });
+    writeBalBackup(PROFILE);
+    if (typeof takeRecSnap === "function") takeRecSnap();
+    if (typeof persistProfile === "function") persistProfile();
+  }
+  if (obj.records && Array.isArray(obj.records.trades) && CURRENT_USER) {
+    saveRec({ trades: obj.records.trades });
+  }
+  if (obj.hatch && typeof obj.hatch === "object" && typeof saveHatch === "function") {
+    saveHatch(obj.hatch);
+    if (typeof updateHatchProgress === "function") updateHatchProgress();
+  }
+  stats(); render(); gems(); log(); calc(); lbTable(); lbCalc();
+  if (typeof acctRender === "function") acctRender();
+  if (typeof casRender === "function") casRender();
+  if (typeof renderRecords === "function") renderRecords();
+}
+const expSaveBtn = document.getElementById("expSaveCodeBtn");
+const dlSaveBtn = document.getElementById("dlSaveJsonBtn");
+const impSaveBtn = document.getElementById("impSaveCodeBtn");
+const saveArea = document.getElementById("saveTransferArea");
+const saveMsg = document.getElementById("saveTransferMsg");
+if (expSaveBtn && saveArea) {
+  expSaveBtn.onclick = () => {
+    saveArea.value = encodePortableSave(collectPortableSave());
+    if (saveMsg) saveMsg.textContent = "Save code generated. Copy it and paste it into Import Save Code on your other file or site.";
+  };
+}
+if (dlSaveBtn) {
+  dlSaveBtn.onclick = () => {
+    const data = collectPortableSave();
+    const who = (data.user && data.user.username) ? data.user.username : "tsr-save";
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${who}-value-index-save.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    if (saveMsg) saveMsg.textContent = `Downloaded ${who}-value-index-save.json.`;
+  };
+}
+if (impSaveBtn && saveArea) {
+  impSaveBtn.onclick = () => {
+    try {
+      const parsed = decodePortableSave(saveArea.value);
+      applyPortableSave(parsed);
+      if (saveMsg) saveMsg.textContent = "Imported save successfully! Progress, balance, records, and settings updated.";
+    } catch (e) {
+      if (saveMsg) saveMsg.textContent = "Could not import save: paste a valid exported save code or JSON file content.";
+    }
+  };
+}
+
+
+function buildAccountShareCode() {
+  if (!CURRENT_USER) throw new Error("Log in first to generate a share code.");
+  const saveObj = typeof collectPortableSave === "function"
+    ? collectPortableSave()
+    : {
+        app: "TapSimulatorRebornValueIndex",
+        user: { id: CURRENT_USER.id, username: CURRENT_USER.username },
+        profile: PROFILE ? Object.assign({}, PROFILE) : null,
+        indexState: S,
+        uiState: UI,
+        records: typeof loadRec === "function" ? loadRec() : { trades: [] },
+        hatch: typeof loadHatch === "function" ? loadHatch() : null
+      };
+  return typeof encodePortableSave === "function"
+    ? encodePortableSave(saveObj)
+    : btoa(unescape(encodeURIComponent(JSON.stringify(saveObj))));
+}
+
+function parseAccountShareCode(raw) {
+  const clean = (raw || "").trim();
+  if (!clean) throw new Error("Paste a share code first.");
+  const parsed = typeof decodePortableSave === "function"
+    ? decodePortableSave(clean)
+    : JSON.parse(decodeURIComponent(escape(atob(clean))));
+  if (!parsed || typeof parsed !== "object") throw new Error("Invalid share code.");
+  return parsed;
+}
+
+const acctShareBtn = document.getElementById("acctShareBtn");
+const acctCopyCodeBtn = document.getElementById("acctCopyCodeBtn");
+const acctShareOut = document.getElementById("acctShareOut");
+const acctShareIn = document.getElementById("acctShareIn");
+const acctShareLoginBtn = document.getElementById("acctShareLoginBtn");
+
+if (acctShareBtn && acctShareOut) {
+  acctShareBtn.onclick = () => {
+    acctErr.textContent = "";
+    try {
+      acctShareOut.value = buildAccountShareCode();
+      acctShareOut.focus();
+      acctShareOut.select();
+    } catch (e) {
+      acctErr.textContent = e.message || "Could not create share code.";
+    }
+  };
+}
+
+if (acctCopyCodeBtn && acctShareOut) {
+  acctCopyCodeBtn.onclick = async () => {
+    if (!acctShareOut.value) {
+      try { acctShareOut.value = buildAccountShareCode(); } catch (e) { acctErr.textContent = e.message; return; }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(acctShareOut.value);
+        acctErr.style.color = "var(--green)";
+        acctErr.textContent = "Share code copied!";
+        setTimeout(() => { acctErr.style.color = ""; acctErr.textContent = ""; }, 2000);
+      }
+    } catch (e) {
+      acctShareOut.select();
+    }
+  };
+}
+
+if (acctShareLoginBtn && acctShareIn) {
+  acctShareLoginBtn.onclick = async () => {
+    acctErr.style.color = "";
+    acctErr.textContent = "";
+    try {
+      const data = parseAccountShareCode(acctShareIn.value);
+      const uname = (data.user && data.user.username) || (data.profile && data.profile.username) || "Player";
+      const uid = (data.user && data.user.id) || (data.profile && data.profile.id) || ("shared_" + uname.toLowerCase().replace(/[^a-z0-9]/g, ""));
+      explicitLogout = false;
+      CURRENT_USER = { id: uid, username: uname };
+      if (typeof applyPortableSave === "function") {
+        applyPortableSave(data);
+      } else {
+        PROFILE = Object.assign(blankProfile(uid, uname), data.profile || {});
+        writeBalBackup(PROFILE);
+      }
+      acctRender();
+      casRender();
+      boardBuild();
+      acctShareIn.value = "";
+      acct.hidden = true;
+      say(`Logged in with share code as ${uname}.`);
+    } catch (e) {
+      acctErr.textContent = e.message || "Invalid share code.";
+    }
+  };
+}
 
 applyGameVisibility("slots");
 initAuth();
