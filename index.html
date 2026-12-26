@@ -572,12 +572,14 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
       </div>
       <div class="card game hide" id="g-board">
         <h3>Gambling board</h3>
-        <p class="muted">Net profit per period. Real accounts only. Snapshot rebuilds every 8 hours.</p>
+        <p class="muted">Daily, Weekly, Monthly, Yearly, and Lifetime track total tokens gained (losses don't reduce them). Total Lost tracks total tokens lost separately (negative only). Snapshot rebuilds every 8 hours.</p>
         <div class="subnav">
           <button class="gb on" data-board="d">Daily</button>
           <button class="gb" data-board="w">Weekly</button>
+          <button class="gb" data-board="m">Monthly</button>
           <button class="gb" data-board="y">Yearly</button>
           <button class="gb" data-board="l">Lifetime</button>
+          <button class="gb" data-board="lost">Total Lost</button>
           <button class="gb" id="boardRefresh">↻ Refresh</button>
         </div>
         <div id="boardOut"></div>
@@ -1357,10 +1359,17 @@ function blankProfile(id, username) {
     bail: bk && typeof bk.bail === "number" ? bk.bail : 0,
     profit_daily: 0,
     profit_weekly: 0,
+    daily_gained: 0,
+    weekly_gained: 0,
+    monthly_gained: 0,
+    yearly_gained: 0,
+    lifetime_gained: 0,
+    total_lost: 0,
     profit_yearly: 0,
     profit_lifetime: 0,
     pk_d: k.d,
     pk_w: k.w,
+    pk_m: k.m,
     pk_y: k.y
   };
 }
@@ -1450,6 +1459,7 @@ async function ensureProfile(user, fallbackUsername) {
     bail: dbBail,
     pk_d: k.d,
     pk_w: k.w,
+    pk_m: k.m,
     pk_y: k.y
   });
   writeBalBackup(PROFILE);
@@ -1470,6 +1480,12 @@ async function persistProfile() {
     bail: PROFILE.bail,
     profit_daily: Math.trunc(PROFILE.profit_daily || 0),
     profit_weekly: Math.trunc(PROFILE.profit_weekly || 0),
+    daily_gained: Math.trunc(PROFILE.daily_gained || 0),
+    weekly_gained: Math.trunc(PROFILE.weekly_gained || 0),
+    monthly_gained: Math.trunc(PROFILE.monthly_gained || 0),
+    yearly_gained: Math.trunc(PROFILE.yearly_gained || 0),
+    lifetime_gained: Math.trunc(PROFILE.lifetime_gained || 0),
+    total_lost: Math.trunc(PROFILE.total_lost || 0),
     profit_yearly: Math.trunc(PROFILE.profit_yearly || 0),
     profit_lifetime: Math.trunc(PROFILE.profit_lifetime || 0),
     updated_at: new Date().toISOString()
@@ -1572,18 +1588,29 @@ function periodKeys() {
   const p = partsOf(Date.now(), DEF_TZ);
   const day = `${p.year}-${pad(p.month)}-${pad(p.day)}`;
   const dn = Math.floor((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(2024, 0, 1)) / 864e5);
-  return { d: day, w: `${p.year}-w${Math.floor(dn / 7)}`, y: String(p.year), l: "all" };
+  return { d: day, w: `${p.year}-w${Math.floor(dn / 7)}`, m: `${p.year}-${pad(p.month)}`, y: String(p.year), l: "all" };
 }
 function addProfit(delta) {
   if (!PROFILE) return;
   const k = periodKeys();
-  if (PROFILE.pk_d !== k.d) { PROFILE.pk_d = k.d; PROFILE.profit_daily = 0; }
-  if (PROFILE.pk_w !== k.w) { PROFILE.pk_w = k.w; PROFILE.profit_weekly = 0; }
-  if (PROFILE.pk_y !== k.y) { PROFILE.pk_y = k.y; PROFILE.profit_yearly = 0; }
+  if (PROFILE.pk_d !== k.d) { PROFILE.pk_d = k.d; PROFILE.profit_daily = 0; PROFILE.daily_gained = 0; }
+  if (PROFILE.pk_w !== k.w) { PROFILE.pk_w = k.w; PROFILE.profit_weekly = 0; PROFILE.weekly_gained = 0; }
+  if (PROFILE.pk_m !== k.m) { PROFILE.pk_m = k.m; PROFILE.monthly_gained = 0; }
+  if (PROFILE.pk_y !== k.y) { PROFILE.pk_y = k.y; PROFILE.profit_yearly = 0; PROFILE.yearly_gained = 0; }
   PROFILE.profit_daily += delta;
   PROFILE.profit_weekly += delta;
   PROFILE.profit_yearly += delta;
   PROFILE.profit_lifetime += delta;
+  if (delta > 0) {
+    PROFILE.daily_gained = (PROFILE.daily_gained || 0) + delta;
+    PROFILE.weekly_gained = (PROFILE.weekly_gained || 0) + delta;
+    PROFILE.monthly_gained = (PROFILE.monthly_gained || 0) + delta;
+    PROFILE.yearly_gained = (PROFILE.yearly_gained || 0) + delta;
+    PROFILE.lifetime_gained = (PROFILE.lifetime_gained || 0) + delta;
+  }
+  if (delta < 0) {
+    PROFILE.total_lost = (PROFILE.total_lost || 0) + delta;
+  }
   persistProfile();
 }
 function take(n) {
@@ -1699,13 +1726,30 @@ function casinoTick() {
 /* board */
 let boardKind = "d", boardSnap = null, boardBucket = -1;
 const boardOut = document.getElementById("boardOut"), boardNext = document.getElementById("boardNext");
-const BOARD_COL = { d: "profit_daily", w: "profit_weekly", y: "profit_yearly", l: "profit_lifetime" };
+const BOARD_COL = {
+  d: "daily_gained",
+  w: "weekly_gained",
+  m: "monthly_gained",
+  y: "yearly_gained",
+  l: "lifetime_gained",
+  lost: "total_lost"
+};
 async function boardBuild() {
   boardBucket = Math.floor(Date.now() / 288e5);
   if (!sb || !CURRENT_USER) { boardSnap = null; boardPaint(); return; }
-  const col = BOARD_COL[boardKind] || "profit_daily";
-  const { data, error } = await sb.from("profiles").select("id,username,profit_daily,profit_weekly,profit_yearly,profit_lifetime").order(col, { ascending: false }).limit(50);
-  if (error) { boardOut.innerHTML = `<p class="muted">Could not load board: ${error.message}</p>`; return; }
+  const col = BOARD_COL[boardKind] || "daily_gained";
+  const isLost = boardKind === "lost";
+  const { data, error } = await sb.from("profiles").select("id,username,daily_gained,weekly_gained,monthly_gained,yearly_gained,lifetime_gained,total_lost,profit_daily,profit_weekly,profit_yearly,profit_lifetime").order(col, { ascending: isLost }).limit(50);
+  if (error) {
+    // Fallback if new *_gained / total_lost columns aren't in Supabase yet
+    boardSnap = [{
+      name: CURRENT_USER.username || "You",
+      v: Number(PROFILE ? PROFILE[col] || 0 : 0),
+      you: true
+    }];
+    boardPaint();
+    return;
+  }
   boardSnap = (data || []).map(r => ({
     name: r.username || "Player",
     v: Number(r[col] || 0),
@@ -1747,7 +1791,7 @@ function boardPaint() {
 function boardTick() {
   if (!PROFILE) return;
   const left = Math.max(0, 288e5 - (Date.now() % 288e5));
-  boardNext.textContent = "Next rebuild in " + weekStr(Math.ceil(left / 1000)) + " · daily resets at Pacific midnight, weekly Monday, yearly January 1";
+  boardNext.textContent = "Next rebuild in " + weekStr(Math.ceil(left / 1000)) + " · daily resets at Pacific midnight, weekly Monday, monthly 1st, yearly January 1";
   if (Math.floor(Date.now() / 288e5) !== boardBucket) boardBuild();
 }
 document.querySelectorAll("[data-board]").forEach(b => b.onclick = () => {
