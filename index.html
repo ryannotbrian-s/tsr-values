@@ -540,12 +540,18 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         <div class="out" id="pkOut"></div>
       </div>
       <div class="card game hide" id="g-hatch">
-        <h3>🥚 10-Token Pet Hatcher</h3>
-        <p class="muted">10 tokens per egg. Open 1, 7, or 11 at a time to hatch pets from the index (1 in 1 up to 1 in 125B+). New pets award bonus tokens!</p>
+        <h3>🥚 50-Token Pet Hatcher</h3>
+        <p class="muted">50 tokens per egg. Open 1, 7, or 11 at a time (or toggle Auto Hatch) using true 1-in-N odds from the index (like 1 in 25,000, 1 in 500,000, or 1 in 1,000,000). New pets award small bonus tokens.</p>
         <div class="filters">
-          <button class="act" id="hOpen1" type="button">Hatch 1 (10)</button>
-          <button class="act" id="hOpen7" type="button">Hatch 7 (70)</button>
-          <button class="act" id="hOpen11" type="button">Hatch 11 (110)</button>
+          <button class="act" id="hOpen1" type="button">Hatch 1 (50)</button>
+          <button class="act" id="hOpen7" type="button">Hatch 7 (350)</button>
+          <button class="act" id="hOpen11" type="button">Hatch 11 (550)</button>
+          <button class="act" id="hAuto" type="button">Auto Hatch: OFF</button>
+          <select id="hAutoBatch" aria-label="Auto hatch batch">
+            <option value="1">Auto: 1 egg (50)</option>
+            <option value="7">Auto: 7 eggs (350)</option>
+            <option value="11" selected>Auto: 11 eggs (550)</option>
+          </select>
           <span class="pill" id="hProg">0 pets found</span>
         </div>
         <div id="hatchOut" class="out"></div>
@@ -572,7 +578,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
     <div class="card"><h3>Tier colors</h3><p class="muted">Tap a swatch, or use the color boxes for any color.</p><div id="setTiers"></div></div>
     <div class="card">
       <h3>🏷 Titles</h3>
-      <p class="muted">Click any unlocked title to equip it. Find <b>10 new pets</b> for <b>30 Mil</b>, <b>15 new pets</b> for <b>Reborn</b>, and hatch eggs for <b>Hatching God</b>.</p>
+      <p class="muted">Click any unlocked title to equip it. Find <b>25 new pets</b> for <b>30 Mil</b>, <b>50 new pets</b> for <b>Reborn</b>, and hatch eggs for <b>Hatching God</b>.</p>
       <div id="activeTitlePreview" style="margin:6px 0 10px"></div>
       <b>Progressive Titles</b>
       <div id="progTitles" class="title-grid"></div>
@@ -2080,10 +2086,10 @@ const PROG_TITLES = [
   "Godlike","Magma","Dark Matter","Prismatic","Void","Nebula","Supernova"
 ];
 const SPEC_TITLES = [
-  { name:"30 Mil", req:"Find 10 new pets", need:10 },
+  { name:"30 Mil", req:"Find 25 new pets", need:25 },
   { name:"Advent 2026", req:"Special title" },
   { name:"Naughty List", req:"Special title" },
-  { name:"Reborn", req:"Find 15 new pets", need:15 },
+  { name:"Reborn", req:"Find 50 new pets", need:50 },
   { name:"OG", req:"Special title" },
   { name:"Treetopper", req:"Special title" },
   { name:"Hatching God", req:"Hatch an egg", hatch:true },
@@ -2109,40 +2115,48 @@ function petOddsNum(p){
     if(Number.isFinite(n) && n > 0) return n;
   }
   const byTier = {
-    "Release":1, "Godly":50, "Secret I":500000, "Secret II":2000000,
+    "Release":1, "Godly":25000, "Secret I":500000, "Secret II":2000000,
     "Secret III":10000000, "Leaderboard":50000000, "Secret X":125000000000
   };
   return byTier[p.tier] || 5;
 }
 function newPetReward(odds){
   if(odds <= 1) return 10;
-  if(odds <= 3) return 30;
-  if(odds <= 5) return 50;
-  if(odds <= 50) return 5000;
-  if(odds < 1e6) return 500;
-  if(odds < 1e8) return 10000;
-  if(odds < 1e10) return 50000;
-  return 250000;
+  if(odds <= 3) return 20;
+  if(odds <= 5) return 30;
+  if(odds < 1e6) return 100;
+  if(odds < 1e8) return 1000;
+  if(odds < 1e10) return 10000;
+  return 100000;
 }
 function rollPet(){
-  const pool = D.map(p => {
-    const o = petOddsNum(p);
-    const w = 1 / Math.pow(Math.max(1, o), 0.35);
-    return { p, o, w };
-  });
-  const total = pool.reduce((s,x)=>s+x.w,0);
-  let r = Math.random() * total;
-  for(const x of pool){ r -= x.w; if(r <= 0) return x; }
-  return pool[0];
+  const pool = D.map(p => ({ p, o: Math.max(1, petOddsNum(p)) }));
+  const commons = pool.filter(x => x.o <= 5);
+  const fallback = commons.length ? commons : [pool[0]];
+  for(const item of pool){
+    if(item.o > 5 && Math.random() < (1 / item.o)){
+      return item;
+    }
+  }
+  return fallback[Math.floor(Math.random() * fallback.length)];
 }
-function hatchEggs(count){
-  const cost = count * 10;
-  if(!take(cost)) return;
+let autoHatchTimer = null;
+function stopAutoHatch(){
+  if(autoHatchTimer){ clearInterval(autoHatchTimer); autoHatchTimer = null; }
+  const btn = document.getElementById("hAuto");
+  if(btn){ btn.textContent = "Auto Hatch: OFF"; btn.style.background = ""; }
+}
+function hatchEggs(count, isAuto){
+  const cost = count * 50;
+  if(!take(cost)){
+    if(isAuto) stopAutoHatch();
+    return false;
+  }
   const h = loadHatch();
   const grid = document.getElementById("hatchGrid");
   const out = document.getElementById("hatchOut");
-  const fast = (UI.hatchSpeed || "slow") === "fast";
-  grid.innerHTML = "";
+  const fast = isAuto || (UI.hatchSpeed || "slow") === "fast";
+  if(!isAuto) grid.innerHTML = "";
   const doReveal = () => {
     let gained = 0, newly = 0;
     const cards = [];
@@ -2173,10 +2187,11 @@ function hatchEggs(count){
     updateHatchProgress();
     buildTitleSettings();
   };
-  if(fast){ doReveal(); return; }
+  if(fast){ doReveal(); return true; }
   out.textContent = `Hatching ${count} egg(s)...`;
   grid.innerHTML = `<div class="hatch-card hatch-shake"><div class="egg-ic">🥚</div><div class="pet-nm">Opening...</div></div>`;
   setTimeout(doReveal, 900);
+  return true;
 }
 function updateHatchProgress(){
   const h = loadHatch();
@@ -2184,9 +2199,24 @@ function updateHatchProgress(){
   const el = document.getElementById("hProg");
   if(el) el.textContent = `${foundN} / ${D.length} pets found · ${h.eggs} hatched`;
 }
-document.getElementById("hOpen1").onclick = () => hatchEggs(1);
-document.getElementById("hOpen7").onclick = () => hatchEggs(7);
-document.getElementById("hOpen11").onclick = () => hatchEggs(11);
+document.getElementById("hOpen1").onclick = () => hatchEggs(1, false);
+document.getElementById("hOpen7").onclick = () => hatchEggs(7, false);
+document.getElementById("hOpen11").onclick = () => hatchEggs(11, false);
+document.getElementById("hAuto").onclick = () => {
+  if(autoHatchTimer){ stopAutoHatch(); return; }
+  if(!PROFILE){ say("Log in to use Auto Hatch."); return; }
+  const btn = document.getElementById("hAuto");
+  btn.textContent = "Auto Hatch: ON";
+  btn.style.background = "#ffd21f";
+  const step = () => {
+    const batch = parseInt(document.getElementById("hAutoBatch")?.value || "1", 10) || 1;
+    if(!hatchEggs(batch, true)) stopAutoHatch();
+  };
+  step();
+  if(autoHatchTimer === null && btn.textContent === "Auto Hatch: ON"){
+    autoHatchTimer = setInterval(step, 500);
+  }
+};
 
 CAS_LOOK.push(["hatchSpeed","Hatch Speed",[["slow","Slow hatch"],["fast","Fast hatch"]]]);
 
