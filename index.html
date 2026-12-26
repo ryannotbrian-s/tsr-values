@@ -450,6 +450,19 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         </div>
       </div>
       <div class="card">
+        <h3>🏆 Top 3 Best Pets Hatched</h3>
+        <p class="muted">Your rarest hatched pets ranked by combined odds (pet × variant × mutation).</p>
+        <div id="recTop3" class="hatch-grid"></div>
+        <h3 style="margin-top:14px">📚 Pet Index Progress</h3>
+        <p class="muted">Track your hatched pets across Base, Golden, Diamond, and Rainbow variants (out of total pets in the index).</p>
+        <div class="timers" style="grid-template-columns:repeat(4,1fr);margin-top:8px">
+          <div class="tmr"><span class="lab">Base</span><b id="idxBase">0 / 0</b></div>
+          <div class="tmr"><span class="lab">Golden</span><b id="idxGold">0 / 0</b></div>
+          <div class="tmr"><span class="lab">Diamond</span><b id="idxDiam">0 / 0</b></div>
+          <div class="tmr"><span class="lab">Rainbow</span><b id="idxRain">0 / 0</b></div>
+        </div>
+      </div>
+      <div class="card">
         <h3>📒 Saved W / F / L Trades</h3>
         <p class="muted">Trades you saved from the <b>W / F / L</b> calculator using the <b>Add to records</b> button.</p>
         <div class="scroll"><table>
@@ -541,7 +554,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
       </div>
       <div class="card game hide" id="g-hatch">
         <h3>🥚 50-Token Pet Hatcher</h3>
-        <p class="muted">50 tokens per egg. Open 1, 7, or 11 at a time (or toggle Auto Hatch) using true 1-in-N odds from the index (like 1 in 25,000, 1 in 500,000, or 1 in 1,000,000). New pets award small bonus tokens.</p>
+        <p class="muted">50 tokens per egg. Open 1, 7, or 11 at a time (or toggle Auto Hatch) using true 1-in-N odds from the index. You can also roll <b>Golden</b> (1 in 25), <b>Diamond</b> (1 in 100), or <b>Rainbow</b> (1 in 500) variants, plus <b>mutations</b> (1 in 50 up to 1 in 5,000)!</p>
         <div class="filters">
           <button class="act" id="hOpen1" type="button">Hatch 1 (50)</button>
           <button class="act" id="hOpen7" type="button">Hatch 7 (350)</button>
@@ -2003,6 +2016,37 @@ function renderRecords() {
     setPL("recCasL", PROFILE.profit_lifetime);
   }
 
+  // Update Top 3 Best Pets Hatched & Variant Indexes
+  const top3El = document.getElementById("recTop3");
+  if (top3El && typeof loadHatch === "function") {
+    const h = loadHatch();
+    const top = Array.isArray(h.top3) ? h.top3 : [];
+    if (!top.length) {
+      top3El.innerHTML = `<p class="muted" style="grid-column:1/-1">No pets hatched yet. Open eggs in the Casino → Pet Hatch tab!</p>`;
+    } else {
+      top3El.innerHTML = top.map((item, idx) => `
+        <div class="hatch-card is-new">
+          <div class="egg-ic">${idx===0?"🥇":idx===1?"🥈":"🥉"}</div>
+          <div class="pet-nm">${item.name}</div>
+          <div class="pet-od">${item.variant && item.variant !== "Normal" ? item.variant + " · " : ""}${item.mut && item.mut !== "None" ? item.mut + " · " : ""}1 in ${Number(item.odds).toLocaleString("en-US")}</div>
+        </div>
+      `).join("");
+    }
+    const total = D.length;
+    const fBase = h.foundBase || h.found || {};
+    const fGold = h.foundGold || {};
+    const fDiam = h.foundDiam || {};
+    const fRain = h.foundRain || {};
+    const setIdx = (id, obj) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = `${Object.keys(obj).length} / ${total}`;
+    };
+    setIdx("idxBase", fBase);
+    setIdx("idxGold", fGold);
+    setIdx("idxDiam", fDiam);
+    setIdx("idxRain", fRain);
+  }
+
   // Update Saved W / F / L Trades
   const data = loadRec();
   if (!data.trades.length) {
@@ -2103,8 +2147,18 @@ const SPEC_TITLES = [
 const tSlug = n => "t-" + n.toLowerCase().replace(/[^a-z0-9]+/g,"-");
 const HATCH_KEY = () => CURRENT_USER ? "tsr_hatch_" + CURRENT_USER.id : "tsr_hatch_guest";
 function loadHatch(){
-  try{ return JSON.parse(localStorage.getItem(HATCH_KEY())) || { found:{}, eggs:0 }; }
-  catch(e){ return { found:{}, eggs:0 }; }
+  try{
+    const h = JSON.parse(localStorage.getItem(HATCH_KEY())) || { found:{}, eggs:0 };
+    h.found = h.found || {};
+    h.foundBase = h.foundBase || Object.assign({}, h.found);
+    h.foundGold = h.foundGold || {};
+    h.foundDiam = h.foundDiam || {};
+    h.foundRain = h.foundRain || {};
+    h.top3 = Array.isArray(h.top3) ? h.top3 : [];
+    return h;
+  } catch(e){
+    return { found:{}, foundBase:{}, foundGold:{}, foundDiam:{}, foundRain:{}, top3:[], eggs:0 };
+  }
 }
 function saveHatch(h){ try{ localStorage.setItem(HATCH_KEY(), JSON.stringify(h)); }catch(e){} }
 
@@ -2129,16 +2183,51 @@ function newPetReward(odds){
   if(odds < 1e10) return 10000;
   return 100000;
 }
+const MUT_ROLLS = [
+  ["Void", 5000],
+  ["Electric", 2500],
+  ["Galaxy", 1000],
+  ["Aurora", 750],
+  ["Cursed", 500],
+  ["Frost", 350],
+  ["Bloodmoon", 250],
+  ["Haunted", 150],
+  ["Ghost", 100],
+  ["Shiny", 50]
+];
+const VAR_ROLLS = [
+  ["Rainbow", 500],
+  ["Diamond", 100],
+  ["Golden", 25]
+];
+function rollVariant(){
+  for(const [name, odds] of VAR_ROLLS){
+    if(Math.random() < (1 / odds)) return { name, odds };
+  }
+  return { name: "Normal", odds: 1 };
+}
+function rollMutation(){
+  for(const [name, odds] of MUT_ROLLS){
+    if(Math.random() < (1 / odds)) return { name, odds };
+  }
+  return { name: "None", odds: 1 };
+}
 function rollPet(){
   const pool = D.map(p => ({ p, o: Math.max(1, petOddsNum(p)) }));
   const commons = pool.filter(x => x.o <= 5);
   const fallback = commons.length ? commons : [pool[0]];
+  let chosen = null;
   for(const item of pool){
     if(item.o > 5 && Math.random() < (1 / item.o)){
-      return item;
+      chosen = item;
+      break;
     }
   }
-  return fallback[Math.floor(Math.random() * fallback.length)];
+  if(!chosen) chosen = fallback[Math.floor(Math.random() * fallback.length)];
+  const variant = rollVariant();
+  const mut = rollMutation();
+  const totalOdds = chosen.o * variant.odds * mut.odds;
+  return { p: chosen.p, o: chosen.o, variant, mut, totalOdds };
 }
 let autoHatchTimer = null;
 function stopAutoHatch(){
@@ -2161,20 +2250,31 @@ function hatchEggs(count, isAuto){
     let gained = 0, newly = 0;
     const cards = [];
     for(let i=0;i<count;i++){
-      const { p, o } = rollPet();
-      const isNew = !h.found[p.name];
+      const { p, o, variant, mut, totalOdds } = rollPet();
+      const vKey = variant.name === "Golden" ? "foundGold" : variant.name === "Diamond" ? "foundDiam" : variant.name === "Rainbow" ? "foundRain" : "foundBase";
+      const isNew = !h[vKey][p.name];
       h.eggs++;
+      h.found[p.name] = 1;
       let rw = 0;
       if(isNew){
-        h.found[p.name] = 1;
-        rw = newPetReward(o);
+        h[vKey][p.name] = 1;
+        rw = newPetReward(totalOdds);
         gained += rw;
         newly++;
       }
+      // Track top 3 rarest hatched pets
+      h.top3.push({ name: p.name, variant: variant.name, mut: mut.name, odds: totalOdds });
+      h.top3.sort((a, b) => b.odds - a.odds);
+      h.top3 = h.top3.slice(0, 3);
+
+      const tags = [];
+      if(variant.name !== "Normal") tags.push(variant.name);
+      if(mut.name !== "None") tags.push(mut.name);
+      const tagStr = tags.length ? tags.join(" · ") + " · " : "";
       cards.push(`<div class="hatch-card${isNew?" is-new":""}">
         <div class="egg-ic">${isNew?"✨":"🥚"}</div>
-        <div class="pet-nm">${p.name}</div>
-        <div class="pet-od">1 in ${o.toLocaleString("en-US")}</div>
+        <div class="pet-nm">${tags.length ? tags.join(" ") + " " : ""}${p.name}</div>
+        <div class="pet-od">${tagStr}1 in ${totalOdds.toLocaleString("en-US")}</div>
         ${isNew?`<div class="pet-rw">NEW! +${rw.toLocaleString("en-US")}</div>`:""}
       </div>`);
     }
@@ -2186,6 +2286,7 @@ function hatchEggs(count, isAuto){
       : `Hatched ${count} egg(s): no new pets this time.`;
     updateHatchProgress();
     buildTitleSettings();
+    if(typeof renderRecords === "function") renderRecords();
   };
   if(fast){ doReveal(); return true; }
   out.textContent = `Hatching ${count} egg(s)...`;
