@@ -1479,6 +1479,9 @@ function applyTitleToAcctBtn() {
   }
 }
 function acctRender() {
+  if (CURRENT_USER && !PROFILE) {
+    PROFILE = blankProfile(CURRENT_USER.id, CURRENT_USER.username);
+  }
   applyTitleToAcctBtn();
   if (CURRENT_USER) {
     acctOut.hidden = false;
@@ -1552,7 +1555,9 @@ async function ensureProfile(user, fallbackUsername) {
   }
   const k = periodKeys();
   const baseProf = blankProfile(user.id, data.username || cleanName);
-  const dbBal = (data.bal !== undefined && data.bal !== null) ? Math.max(0, Math.trunc(Number(data.bal))) : baseProf.bal;
+  const rawDbBal = (data.bal !== undefined && data.bal !== null) ? Math.max(0, Math.trunc(Number(data.bal))) : null;
+  const bkBal = (bk && bk.bal !== undefined && bk.bal !== null) ? Math.max(0, Math.trunc(Number(bk.bal))) : 0;
+  const dbBal = rawDbBal !== null ? Math.max(rawDbBal, bkBal) : baseProf.bal;
   const dbLast = (data.last !== undefined && data.last !== null) ? Math.trunc(Number(data.last)) : baseProf.last;
   const dbBail = (data.bail !== undefined && data.bail !== null) ? Math.trunc(Number(data.bail)) : baseProf.bail;
   const pickNum = (field, bkVal) => (data[field] !== undefined && data[field] !== null) ? Math.trunc(Number(data[field])) : bkVal;
@@ -1839,14 +1844,18 @@ function fmtCooldown(ms) {
   return `${pad(m)}:${pad(s)}`;
 }
 document.getElementById("casDaily").onclick = () => {
-  if (!PROFILE) return;
-  const elapsed = Date.now() - (PROFILE.last || 0);
+  if (!PROFILE && CURRENT_USER) {
+    PROFILE = blankProfile(CURRENT_USER.id, CURRENT_USER.username);
+  }
+  if (!PROFILE) { say("Log in to claim tokens."); return; }
+  const elapsed = Date.now() - (Number(PROFILE.last) || 0);
   if (elapsed < CLAIM_COOLDOWN_MS) {
     say(`Claim available in ${fmtCooldown(CLAIM_COOLDOWN_MS - elapsed)}.`);
     return;
   }
   PROFILE.last = Date.now();
   give(1000, false);
+  casRender();
   say("+1,000 tokens.");
 };
 document.getElementById("casBail").onclick = () => {
@@ -1950,7 +1959,7 @@ document.querySelectorAll("[data-board]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-board]").forEach(x => x.classList.remove("on")); b.classList.add("on");
   boardKind = b.dataset.board; boardBuild();
 });
-document.getElementById("boardRefresh").onclick = boardBuild;
+const boardRefBtn = document.getElementById("boardRefresh"); if (boardRefBtn) boardRefBtn.onclick = boardBuild;
 
 /* slots */
 const SYM=[["🥚",2,9],["🐣",4,6],["🦎",10,3.5],["🐉",30,2],["✨",150,1],["👑",1000,0.4]];
@@ -2415,6 +2424,7 @@ const PROG_TITLES = [
   { name:"Nebula", tokens:750000 },
   { name:"Supernova", tokens:1000000 }
 ];
+const prog_titles = PROG_TITLES;
 const SPEC_TITLES = [
   { name:"30 Mil", req:"Find 25 new pets", need:25 },
   { name:"Advent 2026", req:"Special title" },
