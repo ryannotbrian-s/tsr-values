@@ -149,6 +149,57 @@ body.still *{animation:none!important}
 .setRow label{display:flex;align-items:center;gap:4px;font-size:12px}
 .setRow input[type=color]{width:34px;height:28px;border:0;padding:0;background:none;cursor:pointer}
 .sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--fg);cursor:pointer;padding:0}
+
+/* ===== Titles ===== */
+.title-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;border:3px solid var(--ink);font-weight:800;font-size:13px;letter-spacing:.03em;box-shadow:0 3px 0 var(--ink);background:#14123a;color:#fff;white-space:nowrap}
+.title-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tbtn{border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:0 3px 0 var(--ink);background:#fff;color:var(--ink);transition:transform .12s}
+.tbtn:hover{transform:translateY(-2px)}
+.tbtn.on{outline:3px solid #ffd21f}
+.tbtn.locked{opacity:.52;cursor:not-allowed;filter:grayscale(.65)}
+.t-noob{background:#6b7280;color:#fff}
+.t-beginner{background:#16a34a;color:#fff}
+.t-novice{background:#0d9488;color:#fff}
+.t-pro{background:#2563eb;color:#fff}
+.t-master{background:#7c3aed;color:#fff}
+.t-hacker{background:#052e16;color:#4ade80;border-color:#22c55e;text-shadow:0 0 6px #22c55e;animation:tGlow 1.8s ease-in-out infinite}
+.t-immortal{background:linear-gradient(90deg,#f59e0b,#fef08a,#f59e0b);background-size:200% 100%;color:#232a63;animation:tFlow 2.6s linear infinite}
+.t-godlike{background:linear-gradient(90deg,#ffe14a,#fff,#fb923c,#ffe14a);background-size:250% 100%;color:#1e1b4b;animation:tFlow 1.8s linear infinite}
+.t-magma{background:linear-gradient(90deg,#7f1d1d,#ea580c,#facc15,#ea580c);background-size:240% 100%;color:#fff;animation:tFlow 2.2s linear infinite}
+.t-dark-matter{background:linear-gradient(90deg,#09090b,#3b0764,#6d28d9,#09090b);background-size:260% 100%;color:#e9d5ff;animation:tFlow 2.4s linear infinite}
+.t-prismatic{background:linear-gradient(90deg,#ff4fd8,#ffd21f,#35d05a,#22e4ff,#a855f7,#ff4fd8);background-size:300% 100%;color:#14123a;animation:tFlow 2.8s linear infinite}
+.t-void{background:linear-gradient(90deg,#020617,#1e1b4b,#312e81,#020617);background-size:240% 100%;color:#c7d2fe;box-shadow:0 0 10px rgba(99,102,241,.65);animation:tFlow 3s linear infinite}
+.t-nebula{background:linear-gradient(90deg,#4c1d95,#db2777,#06b6d4,#4c1d95);background-size:300% 100%;color:#fff;animation:tFlow 3.2s linear infinite}
+.t-supernova{background:linear-gradient(90deg,#f97316,#ffe14a,#fff,#ef4444,#f97316);background-size:320% 100%;color:#14123a;box-shadow:0 0 12px rgba(251,146,60,.8);animation:tFlow 1.6s linear infinite}
+.t-30-mil{background:linear-gradient(90deg,#0ea5e9,#38bdf8,#fef08a);color:#0f172a;background-size:200% 100%;animation:tFlow 2.4s linear infinite}
+.t-advent-2026{background:linear-gradient(90deg,#dc2626,#16a34a,#dc2626);color:#fff;background-size:220% 100%;animation:tFlow 2.6s linear infinite}
+.t-naughty-list{background:#1f2937;color:#fca5a5;border-color:#ef4444}
+.t-reborn{background:linear-gradient(90deg,#22e4ff,#a855f7,#ff4fd8);color:#fff;background-size:240% 100%;animation:tFlow 2.1s linear infinite}
+.t-og{background:#14123a;color:#ffe14a;border-color:#ffe14a}
+.t-treetopper{background:linear-gradient(90deg,#15803d,#facc15,#15803d);color:#fff;background-size:220% 100%;animation:tFlow 2.8s linear infinite}
+.t-hatching-god{background:linear-gradient(90deg,#fef08a,#f59e0b,#ec4899,#fef08a);color:#14123a;background-size:260% 100%;animation:tFlow 1.8s linear infinite}
+.t-mining-legend{background:linear-gradient(90deg,#334155,#38bdf8,#334155);color:#fff;background-size:220% 100%;animation:tFlow 2.6s linear infinite}
+.t-enchanted{background:linear-gradient(90deg,#5b21b6,#c084fc,#5b21b6);color:#fff;background-size:220% 100%;animation:tFlow 2.4s linear infinite}
+.t-goldsmith{background:linear-gradient(90deg,#b45309,#fde047,#b45309);color:#1c1917;background-size:220% 100%;animation:tFlow 2.5s linear infinite}
+.t-nest-keeper{background:#065f46;color:#a7f3d0}
+.t-shadow-hatcher{background:#09090b;color:#a855f7;border-color:#7e22ce;animation:tGlow 2.2s ease-in-out infinite}
+.t-tapin{background:#2563eb;color:#ffe14a}
+@keyframes tFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes tGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
+
+/* ===== Hatching Egg Game ===== */
+.hatch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;margin:12px 0}
+.hatch-card{border:3px solid var(--ink);border-radius:14px;padding:10px;background:#fff;color:var(--ink);text-align:center;box-shadow:0 4px 0 var(--ink);animation:tapFadeIn .22s ease-out}
+.hatch-card.is-new{border-color:#22c55e;background:#f0fdf4;box-shadow:0 4px 0 #15803d}
+.hatch-card .egg-ic{font-size:28px;line-height:1.1}
+.hatch-card .pet-nm{font-weight:700;font-size:12.5px;margin-top:4px}
+.hatch-card .pet-od{font-size:11px;color:var(--muted)}
+.hatch-card .pet-rw{font-size:11px;font-weight:700;color:#0f8a3c;margin-top:2px}
+body.dark .hatch-card{background:#1b2048;color:#fff}
+body.dark .hatch-card.is-new{background:#113022}
+.hatch-shake{animation:eggShake .5s ease-in-out}
+@keyframes eggShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-10deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(8deg)}}
+
 </style>
 <style>
 .tzGrid{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -425,6 +476,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         <button class="gb" data-game="roul">🎡 Roulette</button>
         <button class="gb" data-game="bj">🃏 Blackjack</button>
         <button class="gb" data-game="poker">♠️ Poker</button>
+        <button class="gb" data-game="hatch">🥚 Pet Hatch</button>
         <button class="gb" data-game="board">🏆 Board</button>
         <button class="gb" id="casViewAll" type="button">Show all</button>
       </div>
@@ -487,6 +539,18 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         </div>
         <div class="out" id="pkOut"></div>
       </div>
+      <div class="card game hide" id="g-hatch">
+        <h3>🥚 10-Token Pet Hatcher</h3>
+        <p class="muted">10 tokens per egg. Open 1, 7, or 11 at a time to hatch pets from the index (1 in 1 up to 1 in 125B+). New pets award bonus tokens!</p>
+        <div class="filters">
+          <button class="act" id="hOpen1" type="button">Hatch 1 (10)</button>
+          <button class="act" id="hOpen7" type="button">Hatch 7 (70)</button>
+          <button class="act" id="hOpen11" type="button">Hatch 11 (110)</button>
+          <span class="pill" id="hProg">0 pets found</span>
+        </div>
+        <div id="hatchOut" class="out"></div>
+        <div id="hatchGrid" class="hatch-grid"></div>
+      </div>
       <div class="card game hide" id="g-board">
         <h3>Gambling board</h3>
         <p class="muted">Net profit per period. Real accounts only. Snapshot rebuilds every 8 hours.</p>
@@ -506,6 +570,15 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
     <div class="card"><h3>Look</h3><div class="filters" id="setLook"></div></div>
     <div class="card"><h3>Casino settings</h3><p class="muted">Customize default stakes, spin speed, table theme, and bet alerts.</p><div class="filters" id="setCasino"></div></div>
     <div class="card"><h3>Tier colors</h3><p class="muted">Tap a swatch, or use the color boxes for any color.</p><div id="setTiers"></div></div>
+    <div class="card">
+      <h3>🏷 Titles</h3>
+      <p class="muted">Click any unlocked title to equip it. Find <b>10 new pets</b> for <b>30 Mil</b>, <b>15 new pets</b> for <b>Reborn</b>, and hatch eggs for <b>Hatching God</b>.</p>
+      <div id="activeTitlePreview" style="margin:6px 0 10px"></div>
+      <b>Progressive Titles</b>
+      <div id="progTitles" class="title-grid"></div>
+      <b style="display:block;margin-top:12px">Special Titles</b>
+      <div id="specTitles" class="title-grid"></div>
+    </div>
     <button class="act" id="setReset" type="button">Reset to default</button>
     <p class="muted">Settings are saved in this browser only.</p>
   </section>
@@ -1999,6 +2072,154 @@ addProfit = function(delta) {
   _origAddProfit(delta);
   if (typeof renderRecords === "function") renderRecords();
 };
+
+
+/* ================= Titles & Hatching ================= */
+const PROG_TITLES = [
+  "Noob","Beginner","Novice","Pro","Master","Hacker","Immortal",
+  "Godlike","Magma","Dark Matter","Prismatic","Void","Nebula","Supernova"
+];
+const SPEC_TITLES = [
+  { name:"30 Mil", req:"Find 10 new pets", need:10 },
+  { name:"Advent 2026", req:"Special title" },
+  { name:"Naughty List", req:"Special title" },
+  { name:"Reborn", req:"Find 15 new pets", need:15 },
+  { name:"OG", req:"Special title" },
+  { name:"Treetopper", req:"Special title" },
+  { name:"Hatching God", req:"Hatch an egg", hatch:true },
+  { name:"Mining Legend", req:"Special title" },
+  { name:"Enchanted", req:"Special title" },
+  { name:"Goldsmith", req:"Special title" },
+  { name:"Nest Keeper", req:"Special title" },
+  { name:"Shadow Hatcher", req:"Special title" },
+  { name:"Tapin", req:"Special title" }
+];
+const tSlug = n => "t-" + n.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+const HATCH_KEY = () => CURRENT_USER ? "tsr_hatch_" + CURRENT_USER.id : "tsr_hatch_guest";
+function loadHatch(){
+  try{ return JSON.parse(localStorage.getItem(HATCH_KEY())) || { found:{}, eggs:0 }; }
+  catch(e){ return { found:{}, eggs:0 }; }
+}
+function saveHatch(h){ try{ localStorage.setItem(HATCH_KEY(), JSON.stringify(h)); }catch(e){} }
+
+function petOddsNum(p){
+  const m = (p.odds||"").match(/1 in ([\d,]+)/i);
+  if(m){
+    const n = parseInt(m[1].replace(/,/g,""),10);
+    if(Number.isFinite(n) && n > 0) return n;
+  }
+  const byTier = {
+    "Release":1, "Godly":50, "Secret I":500000, "Secret II":2000000,
+    "Secret III":10000000, "Leaderboard":50000000, "Secret X":125000000000
+  };
+  return byTier[p.tier] || 5;
+}
+function newPetReward(odds){
+  if(odds <= 1) return 10;
+  if(odds <= 3) return 30;
+  if(odds <= 5) return 50;
+  if(odds <= 50) return 5000;
+  if(odds < 1e6) return 500;
+  if(odds < 1e8) return 10000;
+  if(odds < 1e10) return 50000;
+  return 250000;
+}
+function rollPet(){
+  const pool = D.map(p => {
+    const o = petOddsNum(p);
+    const w = 1 / Math.pow(Math.max(1, o), 0.35);
+    return { p, o, w };
+  });
+  const total = pool.reduce((s,x)=>s+x.w,0);
+  let r = Math.random() * total;
+  for(const x of pool){ r -= x.w; if(r <= 0) return x; }
+  return pool[0];
+}
+function hatchEggs(count){
+  const cost = count * 10;
+  if(!take(cost)) return;
+  const h = loadHatch();
+  const grid = document.getElementById("hatchGrid");
+  const out = document.getElementById("hatchOut");
+  const fast = (UI.hatchSpeed || "slow") === "fast";
+  grid.innerHTML = "";
+  const doReveal = () => {
+    let gained = 0, newly = 0;
+    const cards = [];
+    for(let i=0;i<count;i++){
+      const { p, o } = rollPet();
+      const isNew = !h.found[p.name];
+      h.eggs++;
+      let rw = 0;
+      if(isNew){
+        h.found[p.name] = 1;
+        rw = newPetReward(o);
+        gained += rw;
+        newly++;
+      }
+      cards.push(`<div class="hatch-card${isNew?" is-new":""}">
+        <div class="egg-ic">${isNew?"✨":"🥚"}</div>
+        <div class="pet-nm">${p.name}</div>
+        <div class="pet-od">1 in ${o.toLocaleString("en-US")}</div>
+        ${isNew?`<div class="pet-rw">NEW! +${rw.toLocaleString("en-US")}</div>`:""}
+      </div>`);
+    }
+    if(gained > 0){ give(gained); spawnWinConfetti(); }
+    saveHatch(h);
+    grid.innerHTML = cards.join("");
+    out.textContent = newly
+      ? `Hatched ${count} egg(s): ${newly} NEW pet(s)! +${gained.toLocaleString("en-US")} tokens`
+      : `Hatched ${count} egg(s): no new pets this time.`;
+    updateHatchProgress();
+    buildTitleSettings();
+  };
+  if(fast){ doReveal(); return; }
+  out.textContent = `Hatching ${count} egg(s)...`;
+  grid.innerHTML = `<div class="hatch-card hatch-shake"><div class="egg-ic">🥚</div><div class="pet-nm">Opening...</div></div>`;
+  setTimeout(doReveal, 900);
+}
+function updateHatchProgress(){
+  const h = loadHatch();
+  const foundN = Object.keys(h.found).length;
+  const el = document.getElementById("hProg");
+  if(el) el.textContent = `${foundN} / ${D.length} pets found · ${h.eggs} hatched`;
+}
+document.getElementById("hOpen1").onclick = () => hatchEggs(1);
+document.getElementById("hOpen7").onclick = () => hatchEggs(7);
+document.getElementById("hOpen11").onclick = () => hatchEggs(11);
+
+CAS_LOOK.push(["hatchSpeed","Hatch Speed",[["slow","Slow hatch"],["fast","Fast hatch"]]]);
+
+function isSpecUnlocked(item){
+  const h = loadHatch();
+  const n = Object.keys(h.found).length;
+  if(item.need) return n >= item.need;
+  if(item.hatch) return h.eggs >= 1;
+  return true;
+}
+function buildTitleSettings(){
+  const pt = document.getElementById("progTitles");
+  const st = document.getElementById("specTitles");
+  const pv = document.getElementById("activeTitlePreview");
+  if(!pt || !st) return;
+  const cur = UI.title || "Noob";
+  pv.innerHTML = `Equipped: <span class="title-badge ${tSlug(cur)}">${cur}</span>`;
+  pt.innerHTML = PROG_TITLES.map(name =>
+    `<button type="button" class="tbtn ${tSlug(name)}${cur===name?" on":""}" data-title="${name}">${name}</button>`
+  ).join("");
+  st.innerHTML = SPEC_TITLES.map(item => {
+    const ok = isSpecUnlocked(item);
+    return `<button type="button" class="tbtn ${tSlug(item.name)}${cur===item.name?" on":""}${ok?"":" locked"}" data-title="${item.name}" title="${item.req}" ${ok?"":"disabled"}>${item.name}${ok?"":" 🔒"}</button>`;
+  }).join("");
+  document.querySelectorAll("[data-title]").forEach(b => b.onclick = () => {
+    if(b.disabled) return;
+    UI.title = b.dataset.title;
+    applyUI();
+    buildTitleSettings();
+  });
+}
+updateHatchProgress();
+buildTitleSettings();
 
 applyGameVisibility("slots");
 initAuth();
