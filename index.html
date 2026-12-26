@@ -279,15 +279,15 @@ body.bg-aurora{background:linear-gradient(135deg,#071e26,#105c54 45%,#22d3ee 80%
 body.bg-galaxy{background:radial-gradient(circle at 25% 20%,#4c1d95,#1e1b4b 50%,#090d16) fixed}
 body.bg-lava{background:linear-gradient(180deg,#2b0606,#7c1d13 55%,#ea580c) fixed}
 body.bg-mut-shiny{background:linear-gradient(135deg,#fffbeb,#fde68a 45%,#fef08a) fixed}
-body.bg-mut-ghost{background:linear-gradient(160deg,#e2e8f0,#cbd5e1 60%,#94a3b8) fixed}
-body.bg-mut-haunted{background:linear-gradient(160deg,#1e1b2e,#3b1d5e 60%,#120e1c) fixed}
+body.bg-mut-ghost{background:linear-gradient(160deg,#d9f99d,#4ade80 42%,#15803d 78%,#052e16) fixed}
+body.bg-mut-haunted{background:linear-gradient(160deg,#1a0b2e,#4c1d95 36%,#ea580c 72%,#0f0714) fixed}
 body.bg-mut-bloodmoon{background:linear-gradient(160deg,#26040c,#7f1d1d 55%,#dc2626) fixed}
 body.bg-mut-frost{background:linear-gradient(160deg,#e0f2fe,#7dd3fc 55%,#0284c7) fixed}
-body.bg-mut-cursed{background:linear-gradient(160deg,#14131a,#2e1065 55%,#581c87) fixed}
+body.bg-mut-cursed{background:linear-gradient(160deg,#052e16,#166534 40%,#22c55e 75%,#84cc16) fixed}
 body.bg-mut-aurora{background:linear-gradient(135deg,#062925,#0f766e 50%,#34d399) fixed}
 body.bg-mut-galaxy{background:linear-gradient(135deg,#17153b,#312e81 55%,#6d28d9) fixed}
-body.bg-mut-electric{background:linear-gradient(160deg,#082f49,#0369a1 55%,#38bdf8) fixed}
-body.bg-mut-void{background:linear-gradient(160deg,#09090b,#18181b 60%,#3f3f46) fixed}
+body.bg-mut-electric{background:linear-gradient(135deg,#020617,#0369a1 32%,#38bdf8 55%,#fef08a 70%,#0f172a 100%) fixed}
+body.bg-mut-void{background:radial-gradient(circle at 30% 25%,#a855f7 0%,#3b0764 28%,#0f0520 62%,#020108 100%) fixed}
 
 /* Floating layer & particles */
 #fxLayer{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
@@ -593,7 +593,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
     <div class="card"><h3>Tier colors</h3><p class="muted">Tap a swatch, or use the color boxes for any color.</p><div id="setTiers"></div></div>
     <div class="card">
       <h3>🏷 Titles</h3>
-      <p class="muted">Click any unlocked title to equip it. Find <b>25 new pets</b> for <b>30 Mil</b>, <b>50 new pets</b> for <b>Reborn</b>, and hatch eggs for <b>Hatching God</b>.</p>
+      <p class="muted">Click any unlocked title to equip it. Progressive titles unlock by <b>lifetime tokens gained</b> (50 up to 1,000,000+). Equipping a title styles your username button at the top!</p>
       <div id="activeTitlePreview" style="margin:6px 0 10px"></div>
       <b>Progressive Titles</b>
       <div id="progTitles" class="title-grid"></div>
@@ -1042,7 +1042,7 @@ const LOOK=[
   ["bg","Background",[
     ["sky","Sky and grass"],["sunset","Sunset"],["night","Night"],["candy","Candy"],
     ["aurora","Aurora"],["galaxy","Galaxy"],["lava","Lava"],
-    ["mut-shiny","Mut: Shiny"],["mut-ghost","Mut: Ghost"],["mut-haunted","Mut: Haunted"],
+    ["mut-shiny","Mut: Shiny"],["mut-ghost","Mut: Ghost"],["mut-haunted","Mut: Halloween"],
     ["mut-bloodmoon","Mut: Bloodmoon"],["mut-frost","Mut: Frost"],["mut-cursed","Mut: Cursed"],
     ["mut-aurora","Mut: Aurora"],["mut-galaxy","Mut: Galaxy"],["mut-electric","Mut: Electric"],["mut-void","Mut: Void"]
   ]],
@@ -1374,14 +1374,30 @@ function blankProfile(id, username) {
   };
 }
 
-function acctRender() {
+function applyTitleToAcctBtn() {
+  if (!acctBtn) return;
+  [...acctBtn.classList].forEach(cls => {
+    if (cls.startsWith("t-")) acctBtn.classList.remove(cls);
+  });
   if (CURRENT_USER) {
-    acctBtn.textContent = CURRENT_USER.username;
+    const curTitle = UI.title || "";
+    if (curTitle) {
+      acctBtn.classList.add(tSlug(curTitle));
+      acctBtn.textContent = `[${curTitle}] ${CURRENT_USER.username}`;
+    } else {
+      acctBtn.textContent = CURRENT_USER.username;
+    }
     acctBtn.classList.add("in");
-    acctOut.hidden = false;
   } else {
     acctBtn.textContent = "Log in";
     acctBtn.classList.remove("in");
+  }
+}
+function acctRender() {
+  applyTitleToAcctBtn();
+  if (CURRENT_USER) {
+    acctOut.hidden = false;
+  } else {
     acctOut.hidden = true;
   }
   document.getElementById("casGate").hidden = !!CURRENT_USER;
@@ -2170,8 +2186,20 @@ addProfit = function(delta) {
 
 /* ================= Titles & Hatching ================= */
 const PROG_TITLES = [
-  "Noob","Beginner","Novice","Pro","Master","Hacker","Immortal",
-  "Godlike","Magma","Dark Matter","Prismatic","Void","Nebula","Supernova"
+  { name:"Noob", tokens:50 },
+  { name:"Beginner", tokens:100 },
+  { name:"Novice", tokens:250 },
+  { name:"Pro", tokens:500 },
+  { name:"Master", tokens:1000 },
+  { name:"Hacker", tokens:5000 },
+  { name:"Immortal", tokens:10000 },
+  { name:"Godlike", tokens:25000 },
+  { name:"Magma", tokens:50000 },
+  { name:"Dark Matter", tokens:100000 },
+  { name:"Prismatic", tokens:250000 },
+  { name:"Void", tokens:500000 },
+  { name:"Nebula", tokens:750000 },
+  { name:"Supernova", tokens:1000000 }
 ];
 const SPEC_TITLES = [
   { name:"30 Mil", req:"Find 25 new pets", need:25 },
@@ -2180,12 +2208,12 @@ const SPEC_TITLES = [
   { name:"Reborn", req:"Find 50 new pets", need:50 },
   { name:"OG", req:"Special title" },
   { name:"Treetopper", req:"Special title" },
-  { name:"Hatching God", req:"Hatch an egg", hatch:true },
+  { name:"Hatching God", req:"Open 10,000 eggs in the gambling", eggsNeed:10000 },
   { name:"Mining Legend", req:"Special title" },
   { name:"Enchanted", req:"Special title" },
   { name:"Goldsmith", req:"Special title" },
   { name:"Nest Keeper", req:"Special title" },
-  { name:"Shadow Hatcher", req:"Special title" },
+  { name:"Shadow Hatcher", req:"Hatch 25 Secret pets", secretsNeed:25 },
   { name:"Tapin", req:"Special title" }
 ];
 const tSlug = n => "t-" + n.toLowerCase().replace(/[^a-z0-9]+/g,"-");
@@ -2199,9 +2227,10 @@ function loadHatch(){
     h.foundDiam = h.foundDiam || {};
     h.foundRain = h.foundRain || {};
     h.top3 = Array.isArray(h.top3) ? h.top3 : [];
+    h.secrets = Number(h.secrets || 0);
     return h;
   } catch(e){
-    return { found:{}, foundBase:{}, foundGold:{}, foundDiam:{}, foundRain:{}, top3:[], eggs:0 };
+    return { found:{}, foundBase:{}, foundGold:{}, foundDiam:{}, foundRain:{}, top3:[], eggs:0, secrets:0 };
   }
 }
 function saveHatch(h){ try{ localStorage.setItem(HATCH_KEY(), JSON.stringify(h)); }catch(e){} }
@@ -2298,6 +2327,7 @@ function hatchEggs(count, isAuto){
       const vKey = variant.name === "Golden" ? "foundGold" : variant.name === "Diamond" ? "foundDiam" : variant.name === "Rainbow" ? "foundRain" : "foundBase";
       const isNew = !h[vKey][p.name];
       h.eggs++;
+      if ((p.tier || "").startsWith("Secret")) h.secrets = (h.secrets || 0) + 1;
       h.found[p.name] = 1;
       let rw = 0;
       if(isNew){
@@ -2365,11 +2395,16 @@ document.getElementById("hAuto").onclick = () => {
 
 CAS_LOOK.push(["hatchSpeed","Hatch Speed",[["slow","Slow hatch"],["fast","Fast hatch"]]]);
 
+function isProgUnlocked(item){
+  const gained = PROFILE ? Number(PROFILE.lifetime_gained || 0) : 0;
+  return gained >= item.tokens;
+}
 function isSpecUnlocked(item){
   const h = loadHatch();
   const n = Object.keys(h.found).length;
   if(item.need) return n >= item.need;
-  if(item.hatch) return h.eggs >= 1;
+  if(item.eggsNeed) return (h.eggs || 0) >= item.eggsNeed;
+  if(item.secretsNeed) return (h.secrets || 0) >= item.secretsNeed;
   return true;
 }
 function buildTitleSettings(){
@@ -2378,10 +2413,12 @@ function buildTitleSettings(){
   const pv = document.getElementById("activeTitlePreview");
   if(!pt || !st) return;
   const cur = UI.title || "Noob";
-  pv.innerHTML = `Equipped: <span class="title-badge ${tSlug(cur)}">${cur}</span>`;
-  pt.innerHTML = PROG_TITLES.map(name =>
-    `<button type="button" class="tbtn ${tSlug(name)}${cur===name?" on":""}" data-title="${name}">${name}</button>`
-  ).join("");
+  const gained = PROFILE ? Number(PROFILE.lifetime_gained || 0) : 0;
+  pv.innerHTML = `Equipped: <span class="title-badge ${tSlug(cur)}">${cur}</span> <span class="muted" style="margin-left:8px">Lifetime gained: ${gained.toLocaleString("en-US")} tokens</span>`;
+  pt.innerHTML = PROG_TITLES.map(item => {
+    const ok = isProgUnlocked(item);
+    return `<button type="button" class="tbtn ${tSlug(item.name)}${cur===item.name?" on":""}${ok?"":" locked"}" data-title="${item.name}" title="Requires ${item.tokens.toLocaleString("en-US")} lifetime tokens gained" ${ok?"":"disabled"}>${item.name} (${item.tokens.toLocaleString("en-US")})${ok?"":" 🔒"}</button>`;
+  }).join("");
   st.innerHTML = SPEC_TITLES.map(item => {
     const ok = isSpecUnlocked(item);
     return `<button type="button" class="tbtn ${tSlug(item.name)}${cur===item.name?" on":""}${ok?"":" locked"}" data-title="${item.name}" title="${item.req}" ${ok?"":"disabled"}>${item.name}${ok?"":" 🔒"}</button>`;
@@ -2391,6 +2428,7 @@ function buildTitleSettings(){
     UI.title = b.dataset.title;
     applyUI();
     buildTitleSettings();
+    acctRender();
   });
 }
 updateHatchProgress();
