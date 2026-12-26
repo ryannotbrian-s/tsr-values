@@ -441,14 +441,28 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
     <div class="card" id="recGate"><div class="gate">Log in to view your casino profit/loss and saved W / F / L trades.</div></div>
     <div id="recBody" hidden>
       <div class="card">
-        <h3>🎰 Casino Profit / Loss</h3>
-        <p class="muted">Live totals of how much you are up or down in the casino under your account.</p>
-        <div class="timers" style="grid-template-columns:repeat(4,1fr);margin-top:8px">
-          <div class="tmr"><span class="lab">Daily</span><b id="recCasD">0</b></div>
-          <div class="tmr"><span class="lab">Weekly</span><b id="recCasW">0</b></div>
-          <div class="tmr"><span class="lab">Yearly</span><b id="recCasY">0</b></div>
-          <div class="tmr"><span class="lab">Lifetime</span><b id="recCasL">0</b></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+          <h3 style="margin:0">🏆 Your Casino Gambling Board</h3>
+          <button class="act" id="recRefreshBtn" type="button">↻ Refresh my stats</button>
         </div>
+        <p class="muted">Your own gained and lost stats from the casino. The refresh button only updates <b>your</b> stats (1-hour cooldown, just like Claim 1,000).</p>
+        <b style="display:block;margin-top:10px;font-size:12px">Tokens Gained</b>
+        <div class="timers" style="grid-template-columns:repeat(5,1fr);margin-top:6px">
+          <div class="tmr"><span class="lab">Daily</span><b id="recGainD">0</b></div>
+          <div class="tmr"><span class="lab">Weekly</span><b id="recGainW">0</b></div>
+          <div class="tmr"><span class="lab">Monthly</span><b id="recGainM">0</b></div>
+          <div class="tmr"><span class="lab">Yearly</span><b id="recGainY">0</b></div>
+          <div class="tmr"><span class="lab">Lifetime</span><b id="recGainL">0</b></div>
+        </div>
+        <b style="display:block;margin-top:12px;font-size:12px">Total Lost</b>
+        <div class="timers" style="grid-template-columns:repeat(5,1fr);margin-top:6px">
+          <div class="tmr"><span class="lab">Daily</span><b id="recLostD">0</b></div>
+          <div class="tmr"><span class="lab">Weekly</span><b id="recLostW">0</b></div>
+          <div class="tmr"><span class="lab">Monthly</span><b id="recLostM">0</b></div>
+          <div class="tmr"><span class="lab">Yearly</span><b id="recLostY">0</b></div>
+          <div class="tmr"><span class="lab">Lifetime</span><b id="recLostL">0</b></div>
+        </div>
+        <p class="muted" id="recRefreshMsg" style="margin-top:8px"></p>
       </div>
       <div class="card">
         <h3>🏆 Top 3 Best Pets Hatched</h3>
@@ -1786,6 +1800,7 @@ document.getElementById("casBail").onclick = () => {
   say("+50 tokens.");
 };
 function casinoTick() {
+  if (typeof recRefreshTick === "function") recRefreshTick();
   if (!PROFILE) return;
   const left = Math.max(0, CLAIM_COOLDOWN_MS - (Date.now() - (PROFILE.last || 0)));
   const b = document.getElementById("casDaily");
@@ -2119,19 +2134,26 @@ function renderRecords() {
   trBody.replaceChildren();
   if (!CURRENT_USER) return;
 
-  // Update Casino Profit / Loss
-  const setPL = (id, val) => {
+  // Update Your Casino Gambling Board (uses saved snapshot, refreshed only by your 1-hour Refresh button)
+  const setPL = (id, val, forceSign) => {
     const el = document.getElementById(id);
     if (!el) return;
     const n = Number(val || 0);
-    el.textContent = fmtPL(n);
+    el.textContent = forceSign ? fmtPL(n) : n.toLocaleString("en-US");
     el.style.color = n > 0 ? "var(--green)" : n < 0 ? "var(--red)" : "var(--ink)";
   };
   if (PROFILE) {
-    setPL("recCasD", PROFILE.profit_daily);
-    setPL("recCasW", PROFILE.profit_weekly);
-    setPL("recCasY", PROFILE.profit_yearly);
-    setPL("recCasL", PROFILE.profit_lifetime);
+    const snap = getRecSnap();
+    setPL("recGainD", snap.daily_gained, true);
+    setPL("recGainW", snap.weekly_gained, true);
+    setPL("recGainM", snap.monthly_gained, true);
+    setPL("recGainY", snap.yearly_gained, true);
+    setPL("recGainL", snap.lifetime_gained, true);
+    setPL("recLostD", snap.daily_lost, true);
+    setPL("recLostW", snap.weekly_lost, true);
+    setPL("recLostM", snap.monthly_lost, true);
+    setPL("recLostY", snap.yearly_lost, true);
+    setPL("recLostL", snap.total_lost, true);
   }
 
   // Update Top 3 Best Pets Hatched & Variant Indexes
@@ -2233,6 +2255,75 @@ document.getElementById("wflSaveRec").onclick = () => {
   msg.textContent = "Saved to Records!";
   setTimeout(() => { msg.textContent = ""; }, 2500);
 };
+
+const REC_REFRESH_COOLDOWN_MS = 36e5; // 1 hour
+function recSnapKey() { return CURRENT_USER ? "tsr_recsnap_" + CURRENT_USER.id : null; }
+function getRecSnap() {
+  const k = recSnapKey();
+  if (k) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+  }
+  return takeRecSnap();
+}
+function takeRecSnap() {
+  const snap = {
+    daily_gained: PROFILE ? Math.trunc(Number(PROFILE.daily_gained) || 0) : 0,
+    weekly_gained: PROFILE ? Math.trunc(Number(PROFILE.weekly_gained) || 0) : 0,
+    monthly_gained: PROFILE ? Math.trunc(Number(PROFILE.monthly_gained) || 0) : 0,
+    yearly_gained: PROFILE ? Math.trunc(Number(PROFILE.yearly_gained) || 0) : 0,
+    lifetime_gained: PROFILE ? Math.trunc(Number(PROFILE.lifetime_gained) || 0) : 0,
+    daily_lost: PROFILE ? Math.trunc(Number(PROFILE.daily_lost) || 0) : 0,
+    weekly_lost: PROFILE ? Math.trunc(Number(PROFILE.weekly_lost) || 0) : 0,
+    monthly_lost: PROFILE ? Math.trunc(Number(PROFILE.monthly_lost) || 0) : 0,
+    yearly_lost: PROFILE ? Math.trunc(Number(PROFILE.yearly_lost) || 0) : 0,
+    total_lost: PROFILE ? Math.trunc(Number(PROFILE.total_lost) || 0) : 0,
+    at: Date.now()
+  };
+  const k = recSnapKey();
+  if (k) {
+    try { localStorage.setItem(k, JSON.stringify(snap)); } catch (e) {}
+  }
+  return snap;
+}
+function recRefreshKey() { return CURRENT_USER ? "tsr_recref_" + CURRENT_USER.id : null; }
+function getRecRefreshAt() {
+  const k = recRefreshKey();
+  if (!k) return 0;
+  try { return Number(localStorage.getItem(k)) || 0; } catch (e) { return 0; }
+}
+function setRecRefreshAt(ts) {
+  const k = recRefreshKey();
+  if (!k) return;
+  try { localStorage.setItem(k, String(ts)); } catch (e) {}
+}
+function recRefreshTick() {
+  const btn = document.getElementById("recRefreshBtn");
+  if (!btn || !CURRENT_USER) return;
+  const left = Math.max(0, REC_REFRESH_COOLDOWN_MS - (Date.now() - getRecRefreshAt()));
+  btn.textContent = left > 0 ? "Refresh in " + fmtCooldown(left) : "↻ Refresh my stats";
+  btn.style.opacity = left > 0 ? .6 : 1;
+}
+const recRefreshBtnEl = document.getElementById("recRefreshBtn");
+if (recRefreshBtnEl) {
+  recRefreshBtnEl.onclick = async () => {
+    const msg = document.getElementById("recRefreshMsg");
+    if (!CURRENT_USER || !PROFILE) return;
+    const elapsed = Date.now() - getRecRefreshAt();
+    if (elapsed < REC_REFRESH_COOLDOWN_MS) {
+      if (msg) msg.textContent = `Refresh available in ${fmtCooldown(REC_REFRESH_COOLDOWN_MS - elapsed)}.`;
+      return;
+    }
+    setRecRefreshAt(Date.now());
+    await persistProfile();
+    takeRecSnap();
+    renderRecords();
+    recRefreshTick();
+    if (msg) msg.textContent = "Your personal stats have been refreshed!";
+  };
+}
 
 // Also keep Casino P/L fresh whenever addProfit runs
 const _origAddProfit = addProfit;
