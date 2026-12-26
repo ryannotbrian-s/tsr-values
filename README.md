@@ -1,4 +1,3 @@
-[README (1).md](https://github.com/user-attachments/files/36877959/README.1.md)
 # tsr-values
 # Tap Simulator: Reborn — Value Index (`index-v23.html`)
 
