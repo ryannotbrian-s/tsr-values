@@ -580,8 +580,14 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
           <button class="gb" data-board="m">Monthly</button>
           <button class="gb" data-board="y">Yearly</button>
           <button class="gb" data-board="l">Lifetime</button>
-          <button class="gb" data-board="lost">Total Lost</button>
           <button class="gb" id="boardRefresh">↻ Refresh</button>
+        </div>
+        <div class="subnav">
+          <button class="gb" data-board="lost_d">Lost Daily</button>
+          <button class="gb" data-board="lost_w">Lost Weekly</button>
+          <button class="gb" data-board="lost_m">Lost Monthly</button>
+          <button class="gb" data-board="lost_y">Lost Yearly</button>
+          <button class="gb" data-board="lost">Lost Lifetime</button>
         </div>
         <div id="boardOut"></div>
         <p class="muted" id="boardNext"></p>
@@ -1348,29 +1354,55 @@ function writeBalBackup(prof) {
     localStorage.setItem(balBackupKey(prof.id), JSON.stringify({
       bal: Number.isFinite(Number(prof.bal)) ? Math.max(0, Math.trunc(Number(prof.bal))) : 1000,
       last: Number.isFinite(Number(prof.last)) ? Math.trunc(Number(prof.last)) : 0,
-      bail: Number.isFinite(Number(prof.bail)) ? Math.trunc(Number(prof.bail)) : 0
+      bail: Number.isFinite(Number(prof.bail)) ? Math.trunc(Number(prof.bail)) : 0,
+      profit_daily: Math.trunc(Number(prof.profit_daily) || 0),
+      profit_weekly: Math.trunc(Number(prof.profit_weekly) || 0),
+      profit_yearly: Math.trunc(Number(prof.profit_yearly) || 0),
+      profit_lifetime: Math.trunc(Number(prof.profit_lifetime) || 0),
+      daily_gained: Math.trunc(Number(prof.daily_gained) || 0),
+      weekly_gained: Math.trunc(Number(prof.weekly_gained) || 0),
+      monthly_gained: Math.trunc(Number(prof.monthly_gained) || 0),
+      yearly_gained: Math.trunc(Number(prof.yearly_gained) || 0),
+      lifetime_gained: Math.trunc(Number(prof.lifetime_gained) || 0),
+      daily_lost: Math.trunc(Number(prof.daily_lost) || 0),
+      weekly_lost: Math.trunc(Number(prof.weekly_lost) || 0),
+      monthly_lost: Math.trunc(Number(prof.monthly_lost) || 0),
+      yearly_lost: Math.trunc(Number(prof.yearly_lost) || 0),
+      total_lost: Math.trunc(Number(prof.total_lost) || 0),
+      pk_d: prof.pk_d || "",
+      pk_w: prof.pk_w || "",
+      pk_m: prof.pk_m || "",
+      pk_y: prof.pk_y || ""
     }));
   } catch (e) {}
 }
 function blankProfile(id, username) {
   const k = periodKeys();
-  const bk = readBalBackup(id);
+  const bk = readBalBackup(id) || {};
+  const sameD = bk.pk_d === k.d;
+  const sameW = bk.pk_w === k.w;
+  const sameM = bk.pk_m === k.m;
+  const sameY = bk.pk_y === k.y;
   return {
     id,
     username,
-    bal: bk && typeof bk.bal === "number" ? bk.bal : 1000,
-    last: bk && typeof bk.last === "number" ? bk.last : 0,
-    bail: bk && typeof bk.bail === "number" ? bk.bail : 0,
-    profit_daily: 0,
-    profit_weekly: 0,
-    daily_gained: 0,
-    weekly_gained: 0,
-    monthly_gained: 0,
-    yearly_gained: 0,
-    lifetime_gained: 0,
-    total_lost: 0,
-    profit_yearly: 0,
-    profit_lifetime: 0,
+    bal: typeof bk.bal === "number" ? bk.bal : 1000,
+    last: typeof bk.last === "number" ? bk.last : 0,
+    bail: typeof bk.bail === "number" ? bk.bail : 0,
+    profit_daily: sameD ? (Number(bk.profit_daily) || 0) : 0,
+    profit_weekly: sameW ? (Number(bk.profit_weekly) || 0) : 0,
+    profit_yearly: sameY ? (Number(bk.profit_yearly) || 0) : 0,
+    profit_lifetime: Number(bk.profit_lifetime) || 0,
+    daily_gained: sameD ? (Number(bk.daily_gained) || 0) : 0,
+    weekly_gained: sameW ? (Number(bk.weekly_gained) || 0) : 0,
+    monthly_gained: sameM ? (Number(bk.monthly_gained) || 0) : 0,
+    yearly_gained: sameY ? (Number(bk.yearly_gained) || 0) : 0,
+    lifetime_gained: Number(bk.lifetime_gained) || 0,
+    daily_lost: sameD ? (Number(bk.daily_lost) || 0) : 0,
+    weekly_lost: sameW ? (Number(bk.weekly_lost) || 0) : 0,
+    monthly_lost: sameM ? (Number(bk.monthly_lost) || 0) : 0,
+    yearly_lost: sameY ? (Number(bk.yearly_lost) || 0) : 0,
+    total_lost: Number(bk.total_lost) || 0,
     pk_d: k.d,
     pk_w: k.w,
     pk_m: k.m,
@@ -1472,10 +1504,21 @@ async function ensureProfile(user, fallbackUsername) {
   const dbBal = (data.bal !== undefined && data.bal !== null) ? Math.max(0, Math.trunc(Number(data.bal))) : baseProf.bal;
   const dbLast = (data.last !== undefined && data.last !== null) ? Math.trunc(Number(data.last)) : baseProf.last;
   const dbBail = (data.bail !== undefined && data.bail !== null) ? Math.trunc(Number(data.bail)) : baseProf.bail;
+  const pickNum = (field, bkVal) => (data[field] !== undefined && data[field] !== null) ? Math.trunc(Number(data[field])) : bkVal;
   PROFILE = Object.assign(baseProf, data, {
     bal: dbBal,
     last: dbLast,
     bail: dbBail,
+    daily_gained: pickNum("daily_gained", baseProf.daily_gained),
+    weekly_gained: pickNum("weekly_gained", baseProf.weekly_gained),
+    monthly_gained: pickNum("monthly_gained", baseProf.monthly_gained),
+    yearly_gained: pickNum("yearly_gained", baseProf.yearly_gained),
+    lifetime_gained: Math.max(pickNum("lifetime_gained", baseProf.lifetime_gained), baseProf.lifetime_gained),
+    daily_lost: pickNum("daily_lost", baseProf.daily_lost),
+    weekly_lost: pickNum("weekly_lost", baseProf.weekly_lost),
+    monthly_lost: pickNum("monthly_lost", baseProf.monthly_lost),
+    yearly_lost: pickNum("yearly_lost", baseProf.yearly_lost),
+    total_lost: Math.min(pickNum("total_lost", baseProf.total_lost), baseProf.total_lost),
     pk_d: k.d,
     pk_w: k.w,
     pk_m: k.m,
@@ -1504,6 +1547,10 @@ async function persistProfile() {
     monthly_gained: Math.trunc(PROFILE.monthly_gained || 0),
     yearly_gained: Math.trunc(PROFILE.yearly_gained || 0),
     lifetime_gained: Math.trunc(PROFILE.lifetime_gained || 0),
+    daily_lost: Math.trunc(PROFILE.daily_lost || 0),
+    weekly_lost: Math.trunc(PROFILE.weekly_lost || 0),
+    monthly_lost: Math.trunc(PROFILE.monthly_lost || 0),
+    yearly_lost: Math.trunc(PROFILE.yearly_lost || 0),
     total_lost: Math.trunc(PROFILE.total_lost || 0),
     profit_yearly: Math.trunc(PROFILE.profit_yearly || 0),
     profit_lifetime: Math.trunc(PROFILE.profit_lifetime || 0),
@@ -1607,15 +1654,15 @@ function periodKeys() {
   const p = partsOf(Date.now(), DEF_TZ);
   const day = `${p.year}-${pad(p.month)}-${pad(p.day)}`;
   const dn = Math.floor((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(2024, 0, 1)) / 864e5);
-  return { d: day, w: `${p.year}-w${Math.floor(dn / 7)}`, m: `${p.year}-${pad(p.month)}`, y: String(p.year), l: "all" };
+  return { d: day, w: `w-${Math.floor(dn / 7)}`, m: `${p.year}-${pad(p.month)}`, y: String(p.year), l: "all" };
 }
 function addProfit(delta) {
   if (!PROFILE) return;
   const k = periodKeys();
-  if (PROFILE.pk_d !== k.d) { PROFILE.pk_d = k.d; PROFILE.profit_daily = 0; PROFILE.daily_gained = 0; }
-  if (PROFILE.pk_w !== k.w) { PROFILE.pk_w = k.w; PROFILE.profit_weekly = 0; PROFILE.weekly_gained = 0; }
-  if (PROFILE.pk_m !== k.m) { PROFILE.pk_m = k.m; PROFILE.monthly_gained = 0; }
-  if (PROFILE.pk_y !== k.y) { PROFILE.pk_y = k.y; PROFILE.profit_yearly = 0; PROFILE.yearly_gained = 0; }
+  if (PROFILE.pk_d !== k.d) { PROFILE.pk_d = k.d; PROFILE.profit_daily = 0; PROFILE.daily_gained = 0; PROFILE.daily_lost = 0; }
+  if (PROFILE.pk_w !== k.w) { PROFILE.pk_w = k.w; PROFILE.profit_weekly = 0; PROFILE.weekly_gained = 0; PROFILE.weekly_lost = 0; }
+  if (PROFILE.pk_m !== k.m) { PROFILE.pk_m = k.m; PROFILE.monthly_gained = 0; PROFILE.monthly_lost = 0; }
+  if (PROFILE.pk_y !== k.y) { PROFILE.pk_y = k.y; PROFILE.profit_yearly = 0; PROFILE.yearly_gained = 0; PROFILE.yearly_lost = 0; }
   PROFILE.profit_daily += delta;
   PROFILE.profit_weekly += delta;
   PROFILE.profit_yearly += delta;
@@ -1628,6 +1675,10 @@ function addProfit(delta) {
     PROFILE.lifetime_gained = (PROFILE.lifetime_gained || 0) + delta;
   }
   if (delta < 0) {
+    PROFILE.daily_lost = (PROFILE.daily_lost || 0) + delta;
+    PROFILE.weekly_lost = (PROFILE.weekly_lost || 0) + delta;
+    PROFILE.monthly_lost = (PROFILE.monthly_lost || 0) + delta;
+    PROFILE.yearly_lost = (PROFILE.yearly_lost || 0) + delta;
     PROFILE.total_lost = (PROFILE.total_lost || 0) + delta;
   }
   persistProfile();
@@ -1751,14 +1802,18 @@ const BOARD_COL = {
   m: "monthly_gained",
   y: "yearly_gained",
   l: "lifetime_gained",
+  lost_d: "daily_lost",
+  lost_w: "weekly_lost",
+  lost_m: "monthly_lost",
+  lost_y: "yearly_lost",
   lost: "total_lost"
 };
 async function boardBuild() {
   boardBucket = Math.floor(Date.now() / 288e5);
   if (!sb || !CURRENT_USER) { boardSnap = null; boardPaint(); return; }
   const col = BOARD_COL[boardKind] || "daily_gained";
-  const isLost = boardKind === "lost";
-  const { data, error } = await sb.from("profiles").select("id,username,daily_gained,weekly_gained,monthly_gained,yearly_gained,lifetime_gained,total_lost,profit_daily,profit_weekly,profit_yearly,profit_lifetime").order(col, { ascending: isLost }).limit(50);
+  const isLost = boardKind.startsWith("lost");
+  const { data, error } = await sb.from("profiles").select("id,username,daily_gained,weekly_gained,monthly_gained,yearly_gained,lifetime_gained,daily_lost,weekly_lost,monthly_lost,yearly_lost,total_lost,profit_daily,profit_weekly,profit_yearly,profit_lifetime").order(col, { ascending: isLost }).limit(50);
   if (error) {
     // Fallback if new *_gained / total_lost columns aren't in Supabase yet
     boardSnap = [{
