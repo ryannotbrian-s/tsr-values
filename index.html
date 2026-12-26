@@ -505,6 +505,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         <button class="gb" data-game="bj">🃏 Blackjack</button>
         <button class="gb" data-game="poker">♠️ Poker</button>
         <button class="gb" data-game="hatch">🥚 Pet Hatch</button>
+        <button class="gb" data-game="holdem">♠️ Texas Hold'em</button>
         <button class="gb" data-game="board">🏆 Board</button>
         <button class="gb" id="casViewAll" type="button">Show all</button>
       </div>
@@ -585,7 +586,42 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         <div id="hatchOut" class="out"></div>
         <div id="hatchGrid" class="hatch-grid"></div>
       </div>
-      <div class="card game hide" id="g-board">
+            <div class="card game hide" id="g-holdem">
+        <h3>Texas Hold'em (vs AI)</h3>
+        <p class="muted">Pick 2 to 8 AIs (<b>6 recommended</b>). Fewer AIs means lower max bets and smaller payouts—more AIs unlocks bigger stakes and bigger pots.</p>
+        <div class="filters">
+          <label class="chk">AIs:
+            <select id="heAiCount" aria-label="Number of AI opponents">
+              <option value="2">2 AIs (Small table · Max bet 100)</option>
+              <option value="3">3 AIs (Max bet 200)</option>
+              <option value="4">4 AIs (Max bet 350)</option>
+              <option value="5">5 AIs (Max bet 600)</option>
+              <option value="6" selected>6 AIs (Recommended · Max bet 1,000)</option>
+              <option value="7">7 AIs (High table · Max bet 1,500)</option>
+              <option value="8">8 AIs (Full table · Max bet 2,500)</option>
+            </select>
+          </label>
+          <select id="heBet" aria-label="Hold'em buy-in / bet">
+            <option value="25">Bet 25</option>
+            <option value="50">Bet 50</option>
+            <option value="100" selected>Bet 100</option>
+            <option value="250">Bet 250</option>
+            <option value="500">Bet 500</option>
+            <option value="1000">Bet 1,000</option>
+            <option value="2500">Bet 2,500</option>
+          </select>
+          <button class="act" id="heDeal" type="button">Deal Hand</button>
+          <button class="act" id="heCall" type="button" disabled>Check / Call</button>
+          <button class="act" id="heRaise" type="button" disabled>Raise</button>
+          <button class="act" id="heFold" type="button" disabled>Fold</button>
+        </div>
+        <p class="muted" id="heLimits"></p>
+        <div class="seat"><div class="handHead"><b>Community Board</b><span class="handScore" id="heStage">Waiting</span></div><div class="hand" id="heBoard"></div></div>
+        <div class="seat"><div class="handHead"><b>Your Hole Cards</b><span class="handScore" id="heYouHand">—</span></div><div class="hand" id="heYou"></div></div>
+        <div id="heTable" class="histRow"></div>
+        <div class="out" id="heOut"></div>
+      </div>
+<div class="card game hide" id="g-board">
         <h3>Gambling board</h3>
         <p class="muted">Daily, Weekly, Monthly, Yearly, and Lifetime track total tokens gained (losses don't reduce them). Total Lost tracks total tokens lost separately (negative only). Snapshot rebuilds every 8 hours.</p>
         <div class="subnav">
@@ -1424,6 +1460,7 @@ function blankProfile(id, username) {
   };
 }
 
+const tSlug = n => "t-" + n.toLowerCase().replace(/[^a-z0-9]+/g,"-");
 function applyTitleToAcctBtn() {
   if (!acctBtn) return;
   [...acctBtn.classList].forEach(cls => {
@@ -1637,6 +1674,8 @@ acctGo.onclick = async () => {
 };
 
 acctOut.onclick = async () => {
+  explicitLogout = true;
+  if (PROFILE) writeBalBackup(PROFILE);
   if (sb) await sb.auth.signOut();
   CURRENT_USER = null;
   PROFILE = null;
@@ -1648,13 +1687,32 @@ document.getElementById("acctPass").addEventListener("keydown", e => {
   if (e.key === "Enter") acctGo.click();
 });
 
+let explicitLogout = false;
+async function restoreSession(session) {
+  if (!session || !session.user || explicitLogout) return false;
+  const uname = session.user.user_metadata?.username || session.user.email.split("@")[0];
+  CURRENT_USER = { id: session.user.id, username: uname };
+  try {
+    await ensureProfile(session.user, uname);
+  } catch (e) {
+    if (!PROFILE) PROFILE = blankProfile(session.user.id, uname);
+  }
+  return true;
+}
 async function initAuth() {
   if (!sb) { acctRender(); casRender(); return; }
+  sb.auth.onAuthStateChange(async (event, session) => {
+    if (explicitLogout) return;
+    if (session && session.user) {
+      await restoreSession(session);
+      acctRender(); casRender(); boardBuild();
+    } else if (!CURRENT_USER && !PROFILE) {
+      acctRender(); casRender();
+    }
+  });
   const { data: { session } } = await sb.auth.getSession();
   if (session && session.user) {
-    const uname = session.user.user_metadata?.username || session.user.email.split("@")[0];
-    CURRENT_USER = { id: session.user.id, username: uname };
-    await ensureProfile(session.user, uname);
+    await restoreSession(session);
   }
   acctRender(); casRender(); boardBuild();
 }
@@ -2372,7 +2430,7 @@ const SPEC_TITLES = [
   { name:"Shadow Hatcher", req:"Hatch 25 Secret pets", secretsNeed:25 },
   { name:"Tapin", req:"Special title" }
 ];
-const tSlug = n => "t-" + n.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+
 const HATCH_KEY = () => CURRENT_USER ? "tsr_hatch_" + CURRENT_USER.id : "tsr_hatch_guest";
 function loadHatch(){
   try{
@@ -2589,6 +2647,193 @@ function buildTitleSettings(){
 }
 updateHatchProgress();
 buildTitleSettings();
+
+
+/* texas hold'em vs AI */
+const HE_CONFIG = {
+  2: { maxBet: 100,  potMult: 1.4, label: "2 AIs (Small table)" },
+  3: { maxBet: 200,  potMult: 1.7, label: "3 AIs" },
+  4: { maxBet: 350,  potMult: 2.0, label: "4 AIs" },
+  5: { maxBet: 600,  potMult: 2.3, label: "5 AIs" },
+  6: { maxBet: 1000, potMult: 2.7, label: "6 AIs (Recommended)" },
+  7: { maxBet: 1500, potMult: 3.1, label: "7 AIs" },
+  8: { maxBet: 2500, potMult: 3.6, label: "8 AIs (High-roller table)" }
+};
+const AI_NAMES = ["Bot Cipher", "Bot Vex", "Bot Rook", "Bot Nova", "Bot Echo", "Bot Orion", "Bot Lynx", "Bot Flux"];
+let he = { active: false, deck: [], you: [], board: [], bots: [], pot: 0, bet: 0, stage: 0 };
+
+function heGetConfig() {
+  const n = Math.max(2, Math.min(8, parseInt(document.getElementById("heAiCount")?.value || "6", 10) || 6));
+  return Object.assign({ count: n }, HE_CONFIG[n] || HE_CONFIG[6]);
+}
+function heSyncLimitsUI() {
+  const cfg = heGetConfig();
+  const betSel = document.getElementById("heBet");
+  const limEl = document.getElementById("heLimits");
+  if (betSel) {
+    [...betSel.options].forEach(opt => {
+      const v = +opt.value;
+      opt.disabled = v > cfg.maxBet;
+    });
+    if (+betSel.value > cfg.maxBet) {
+      const allowed = [...betSel.options].filter(o => !o.disabled);
+      if (allowed.length) betSel.value = allowed[allowed.length - 1].value;
+    }
+  }
+  if (limEl) {
+    limEl.textContent = `${cfg.label}: max bet ${money(cfg.maxBet)} tokens · pot payout scale ${cfg.potMult}×. Fewer AIs = lower max bet & smaller wins.`;
+  }
+}
+function heEval7(cards) {
+  // Evaluate best 5-card hand from up to 7 cards using existing handScore on 5-card combos
+  if (cards.length < 5) return [0];
+  let best = null;
+  const n = cards.length;
+  for (let a = 0; a < n - 4; a++) {
+    for (let b = a + 1; b < n - 3; b++) {
+      for (let c = b + 1; c < n - 2; c++) {
+        for (let d = c + 1; d < n - 1; d++) {
+          for (let e = d + 1; e < n; e++) {
+            const sc = handScore([cards[a], cards[b], cards[c], cards[d], cards[e]]);
+            if (!best || cmp(sc, best) > 0) best = sc;
+          }
+        }
+      }
+    }
+  }
+  return best || [0];
+}
+function heSyncBtns() {
+  const d = document.getElementById("heDeal"), c = document.getElementById("heCall"),
+        r = document.getElementById("heRaise"), f = document.getElementById("heFold");
+  if (d) d.disabled = he.active;
+  if (c) c.disabled = !he.active;
+  if (r) r.disabled = !he.active;
+  if (f) f.disabled = !he.active;
+}
+function heRender(revealBots) {
+  const boardEl = document.getElementById("heBoard");
+  const youEl = document.getElementById("heYou");
+  const stageEl = document.getElementById("heStage");
+  const youHandEl = document.getElementById("heYouHand");
+  const tblEl = document.getElementById("heTable");
+  if (!boardEl || !youEl) return;
+
+  boardEl.innerHTML = he.board.map(cardHTML).join("") || '<span class="muted">No community cards yet</span>';
+  youEl.innerHTML = he.you.map(cardHTML).join("") || '<span class="muted">Click Deal Hand to start</span>';
+  const stages = ["Waiting", "Pre-Flop", "Flop", "Turn", "River", "Showdown"];
+  if (stageEl) stageEl.textContent = `${stages[he.stage] || "Table"} · Pot: ${money(he.pot)}`;
+
+  if (he.you.length >= 2) {
+    const combo = he.board.length >= 3 ? heEval7([...he.you, ...he.board]) : handScore([...he.you, {r:"2",s:"♠",k:"s"}, {r:"3",s:"♣",k:"c"}, {r:"4",s:"♦",k:"d"}]);
+    if (youHandEl) youHandEl.textContent = he.board.length >= 3 ? NAMES[combo[0]] : "Hole cards dealt";
+  } else if (youHandEl) {
+    youHandEl.textContent = "—";
+  }
+
+  if (tblEl) {
+    tblEl.innerHTML = he.bots.map(b => {
+      const status = b.folded ? "Folded" : (revealBots && he.board.length >= 3 ? NAMES[heEval7([...b.hand, ...he.board])[0]] : (b.lastAct || "In"));
+      return `<span class="histChip${b.folded ? " lose" : ""}">${b.name}: ${status}</span>`;
+    }).join("");
+  }
+  heSyncBtns();
+}
+function heAdvanceStage(extraPot) {
+  he.pot += extraPot;
+  if (he.stage === 1) {
+    he.board.push(he.deck.pop(), he.deck.pop(), he.deck.pop());
+    he.stage = 2;
+  } else if (he.stage === 2) {
+    he.board.push(he.deck.pop());
+    he.stage = 3;
+  } else if (he.stage === 3) {
+    he.board.push(he.deck.pop());
+    he.stage = 4;
+  } else {
+    he.stage = 5;
+  }
+  // Bot decisions
+  he.bots.forEach(b => {
+    if (b.folded) return;
+    const roll = Math.random();
+    if (he.stage >= 3 && roll < 0.22) {
+      b.folded = true;
+    } else if (roll < 0.55) {
+      b.lastAct = "Called";
+      he.pot += Math.max(10, Math.round(he.bet * 0.25));
+    } else {
+      b.lastAct = "Checked";
+    }
+  });
+  if (he.stage >= 5) {
+    heShowdown();
+  } else {
+    heRender(false);
+    document.getElementById("heOut").textContent = `Pot is ${money(he.pot)}. Check/Call, Raise, or Fold.`;
+  }
+}
+function heShowdown() {
+  while (he.board.length < 5) he.board.push(he.deck.pop());
+  he.active = false;
+  heRender(true);
+  const cfg = heGetConfig();
+  const youScore = heEval7([...he.you, ...he.board]);
+  const contenders = [{ name: "You", score: youScore, isYou: true }];
+  he.bots.forEach(b => {
+    if (!b.folded) contenders.push({ name: b.name, score: heEval7([...b.hand, ...he.board]), isYou: false });
+  });
+  contenders.sort((a, b) => cmp(b.score, a.score));
+  const winner = contenders[0];
+  const out = document.getElementById("heOut");
+  if (winner.isYou) {
+    const payout = Math.max(he.bet + 10, Math.round(he.pot * cfg.potMult * 0.5));
+    give(payout);
+    spawnWinConfetti();
+    if (out) out.textContent = `You win ${money(payout)} tokens with ${NAMES[youScore[0]]}!`;
+  } else {
+    if (out) out.textContent = `${winner.name} wins the pot with ${NAMES[winner.score[0]]}. You had ${NAMES[youScore[0]]}.`;
+  }
+  heSyncBtns();
+}
+const heAiSel = document.getElementById("heAiCount");
+if (heAiSel) heAiSel.addEventListener("change", heSyncLimitsUI);
+heSyncLimitsUI();
+heSyncBtns();
+
+document.getElementById("heDeal").onclick = () => {
+  if (he.active) return;
+  const cfg = heGetConfig();
+  const betSel = document.getElementById("heBet");
+  const bet = Math.min(cfg.maxBet, Math.max(10, +(betSel?.value || 100)));
+  if (!confirmBigBet(bet) || !take(bet)) return;
+  const d = newDeck();
+  const bots = [];
+  for (let i = 0; i < cfg.count; i++) {
+    bots.push({ name: AI_NAMES[i % AI_NAMES.length], hand: [d.pop(), d.pop()], folded: false, lastAct: "In" });
+  }
+  const initPot = bet + bots.length * Math.max(10, Math.round(bet * 0.5));
+  he = { active: true, deck: d, you: [d.pop(), d.pop()], board: [], bots, pot: initPot, bet, stage: 1 };
+  heRender(false);
+  document.getElementById("heOut").textContent = `Dealt against ${cfg.count} AIs (${cfg.label}). Pot: ${money(initPot)}.`;
+};
+document.getElementById("heCall").onclick = () => {
+  if (!he.active) return;
+  heAdvanceStage(Math.max(10, Math.round(he.bet * 0.25)));
+};
+document.getElementById("heRaise").onclick = () => {
+  if (!he.active) return;
+  const cfg = heGetConfig();
+  const raiseAmt = Math.min(cfg.maxBet, Math.max(20, Math.round(he.bet * 0.5)));
+  if (!take(raiseAmt)) return;
+  heAdvanceStage(raiseAmt);
+};
+document.getElementById("heFold").onclick = () => {
+  if (!he.active) return;
+  he.active = false;
+  heRender(true);
+  document.getElementById("heOut").textContent = `You folded. Lost ${money(he.bet)} tokens.`;
+};
 
 applyGameVisibility("slots");
 initAuth();
