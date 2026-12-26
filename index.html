@@ -866,6 +866,9 @@ document.querySelectorAll(".tb").forEach(b=>b.onclick=()=>{
     const cur=document.querySelector("[data-game].on")?.dataset.game||"slots";
     applyGameVisibility(cur);
   }
+  if(b.dataset.tab==="settings"&&typeof buildTitleSettings==="function"){
+    buildTitleSettings();
+  }
 });
 const priced=()=>D.filter(p=>V(p)!==null);
 function addLine(side){
@@ -1404,6 +1407,7 @@ function acctRender() {
   const rg = document.getElementById("recGate"), rb = document.getElementById("recBody");
   if (rg && rb) { rg.hidden = !!CURRENT_USER; rb.hidden = !CURRENT_USER; }
   if (typeof renderRecords === "function") renderRecords();
+  if (typeof buildTitleSettings === "function") buildTitleSettings();
 }
 
 function openAcct(mode) {
@@ -2180,6 +2184,7 @@ const _origAddProfit = addProfit;
 addProfit = function(delta) {
   _origAddProfit(delta);
   if (typeof renderRecords === "function") renderRecords();
+  if (typeof buildTitleSettings === "function") buildTitleSettings();
 };
 
 
