@@ -594,7 +594,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
           <button class="gb" data-board="m">Monthly</button>
           <button class="gb" data-board="y">Yearly</button>
           <button class="gb" data-board="l">Lifetime</button>
-          <button class="gb" id="boardRefresh">↻ Refresh</button>
+          
         </div>
         <div class="subnav">
           <button class="gb" data-board="lost_d">Lost Daily</button>
@@ -1839,11 +1839,16 @@ async function boardBuild() {
     boardPaint();
     return;
   }
-  boardSnap = (data || []).map(r => ({
-    name: r.username || "Player",
-    v: Number(r[col] || 0),
-    you: r.id === CURRENT_USER.id
-  }));
+  const snap = getRecSnap();
+  boardSnap = (data || []).map(r => {
+    const isYou = r.id === CURRENT_USER.id;
+    const val = isYou && snap && snap[col] !== undefined ? Number(snap[col] || 0) : Number(r[col] || 0);
+    return {
+      name: r.username || "Player",
+      v: val,
+      you: isYou
+    };
+  });
   boardPaint();
 }
 function boardPaint() {
@@ -2321,7 +2326,8 @@ if (recRefreshBtnEl) {
     takeRecSnap();
     renderRecords();
     recRefreshTick();
-    if (msg) msg.textContent = "Your personal stats have been refreshed!";
+    if (typeof boardBuild === "function") await boardBuild();
+    if (msg) msg.textContent = "Your personal stats and gambling board leaderboard have been refreshed!";
   };
 }
 
