@@ -295,6 +295,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
     <button class="tb" data-tab="gems">Undervalued</button>
     <button class="tb" data-tab="audit">Audit</button>
     <button class="tb" data-tab="updates">🕒 Update &amp; Time</button>
+    <button class="tb" data-tab="records">📒 Records</button>
     <button class="tb" data-tab="casino">🎰 Casino</button>
     <button class="tb" data-tab="settings">⚙ Settings</button>
   </nav>
@@ -324,7 +325,9 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
       <div class="side"><h3>You give</h3><div id="sideA"></div><div class="tot" id="totA"></div><button class="add" data-side="A">+ add pet</button></div>
       <div class="side"><h3>You get</h3><div id="sideB"></div><div class="tot" id="totB"></div><button class="add" data-side="B">+ add pet</button></div>
     </div>
-    <div id="verdict"></div><div id="liqWarn"></div>
+    <div id="verdict"></div>
+    <div class="filters" style="margin-top:10px"><button class="act" id="wflSaveRec" type="button">Add to records</button><span id="wflSaveMsg" class="muted" style="align-self:center"></span></div>
+    <div id="liqWarn"></div>
   </section>
   <section id="p-lb" class="pane hide">
     <p class="muted">Price one leaderboard copy. The serial number is required; the week is optional.</p>
@@ -380,6 +383,29 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         <div class="tmr" id="weekBox"><span class="lab">Weekly leaderboard closes</span><b id="weekOut">—</b><small id="weekAt"></small></div>
       </div>
       <p class="muted" style="margin-top:10px">The bait restock is a 60-minute cycle: at 0:00 it flips straight back to 60:00.</p>
+    </div>
+  </section>
+  <section id="p-records" class="pane hide">
+    <div class="card" id="recGate"><div class="gate">Log in to view your casino profit/loss and saved W / F / L trades.</div></div>
+    <div id="recBody" hidden>
+      <div class="card">
+        <h3>🎰 Casino Profit / Loss</h3>
+        <p class="muted">Live totals of how much you are up or down in the casino under your account.</p>
+        <div class="timers" style="grid-template-columns:repeat(4,1fr);margin-top:8px">
+          <div class="tmr"><span class="lab">Daily</span><b id="recCasD">0</b></div>
+          <div class="tmr"><span class="lab">Weekly</span><b id="recCasW">0</b></div>
+          <div class="tmr"><span class="lab">Yearly</span><b id="recCasY">0</b></div>
+          <div class="tmr"><span class="lab">Lifetime</span><b id="recCasL">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📒 Saved W / F / L Trades</h3>
+        <p class="muted">Trades you saved from the <b>W / F / L</b> calculator using the <b>Add to records</b> button.</p>
+        <div class="scroll"><table>
+          <thead><tr><th>Date</th><th>You gave</th><th>You got</th><th>Result</th><th class="r">Action</th></tr></thead>
+          <tbody id="recTradeRows"></tbody>
+        </table></div>
+      </div>
     </div>
   </section>
   <section id="p-casino" class="pane hide">
@@ -1259,6 +1285,9 @@ function acctRender() {
   }
   document.getElementById("casGate").hidden = !!CURRENT_USER;
   document.getElementById("casBody").hidden = !CURRENT_USER;
+  const rg = document.getElementById("recGate"), rb = document.getElementById("recBody");
+  if (rg && rb) { rg.hidden = !!CURRENT_USER; rb.hidden = !CURRENT_USER; }
+  if (typeof renderRecords === "function") renderRecords();
 }
 
 function openAcct(mode) {
@@ -1848,6 +1877,127 @@ document.getElementById("pkDraw").onclick=()=>{
   if(cmp(best[0][1],best[1][1])===0){give(50);pkOut.textContent=`Split pot — ${NAMES[sY[0]]} ties.`;return;}
   if(best[0][0]==="You"){give(150);spawnWinConfetti();pkOut.textContent=`You win 150 — ${NAMES[sY[0]]}.`;}
   else pkOut.textContent=`${best[0][0]} wins with ${NAMES[best[0][1][0]]}. You had ${NAMES[sY[0]]}.`;
+};
+
+
+/* ================= Records (per-login: Casino P/L + W/F/L) ================= */
+function recKey() { return CURRENT_USER ? "tsr_rec_" + CURRENT_USER.id : null; }
+function loadRec() {
+  const k = recKey();
+  if (!k) return { trades: [] };
+  try {
+    const raw = localStorage.getItem(k);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return { trades: Array.isArray(p.trades) ? p.trades : [] };
+    }
+  } catch (e) {}
+  return { trades: [] };
+}
+function saveRec(data) {
+  const k = recKey();
+  if (!k) return;
+  try { localStorage.setItem(k, JSON.stringify(data)); } catch (e) {}
+}
+function fmtPL(n) {
+  const num = Number(n || 0);
+  return (num > 0 ? "+" : "") + num.toLocaleString("en-US");
+}
+function renderRecords() {
+  const trBody = document.getElementById("recTradeRows");
+  if (!trBody) return;
+  trBody.replaceChildren();
+  if (!CURRENT_USER) return;
+
+  // Update Casino Profit / Loss
+  const setPL = (id, val) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const n = Number(val || 0);
+    el.textContent = fmtPL(n);
+    el.style.color = n > 0 ? "var(--green)" : n < 0 ? "var(--red)" : "var(--ink)";
+  };
+  if (PROFILE) {
+    setPL("recCasD", PROFILE.profit_daily);
+    setPL("recCasW", PROFILE.profit_weekly);
+    setPL("recCasY", PROFILE.profit_yearly);
+    setPL("recCasL", PROFILE.profit_lifetime);
+  }
+
+  // Update Saved W / F / L Trades
+  const data = loadRec();
+  if (!data.trades.length) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = 5; td.className = "muted"; td.textContent = "No W / F / L trades saved yet. Build a trade in the W / F / L tab and click Add to records.";
+    tr.append(td); trBody.append(tr);
+  } else {
+    data.trades.forEach((item, idx) => {
+      const tr = document.createElement("tr");
+      const vals = [item.t, item.give, item.get, item.res];
+      vals.forEach((v, ci) => {
+        const td = document.createElement("td");
+        td.textContent = String(v ?? "");
+        if (ci === 3) {
+          td.style.fontWeight = "600";
+          td.style.color = v.startsWith("Win") ? "var(--green)" : v.startsWith("Loss") ? "var(--red)" : "var(--muted)";
+        }
+        tr.append(td);
+      });
+      const actTd = document.createElement("td"); actTd.className = "r";
+      const del = document.createElement("button"); del.type = "button"; del.className = "rm"; del.textContent = "×";
+      del.setAttribute("aria-label", "Delete trade");
+      del.onclick = () => {
+        const d2 = loadRec();
+        d2.trades.splice(idx, 1);
+        saveRec(d2);
+        renderRecords();
+      };
+      actTd.append(del); tr.append(actTd); trBody.append(tr);
+    });
+  }
+}
+
+document.getElementById("wflSaveRec").onclick = () => {
+  const msg = document.getElementById("wflSaveMsg");
+  if (!CURRENT_USER) {
+    msg.textContent = "Log in first to save trades to Records.";
+    return;
+  }
+  const sideA = [...document.querySelectorAll("#sideA .line")].map(readLine);
+  const sideB = [...document.querySelectorAll("#sideB .line")].map(readLine);
+  const a = sideA.reduce((s, r) => s + (r.total ?? 0), 0);
+  const b = sideB.reduce((s, r) => s + (r.total ?? 0), 0);
+  if (!a || !b) {
+    msg.textContent = "Add at least one pet to each side first.";
+    return;
+  }
+  const describe = list => list.map(r => {
+    const parts = [r.p.name];
+    if (r.v && r.v !== "Normal") parts.push(r.v);
+    if (r.m && r.m !== "None") parts.push(r.m);
+    return parts.join(" ");
+  }).join(", ") + ` (${fmt(list.reduce((s, r) => s + (r.total ?? 0), 0))})`;
+
+  const ratio = a / b;
+  const res = ratio < 0.8 ? `Win (${ratio.toFixed(2)}:1)` : ratio > 1.25 ? `Loss (${ratio.toFixed(2)}:1)` : `Fair (${ratio.toFixed(2)}:1)`;
+  const data = loadRec();
+  data.trades.unshift({
+    t: new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+    give: describe(sideA),
+    get: describe(sideB),
+    res
+  });
+  saveRec(data);
+  renderRecords();
+  msg.textContent = "Saved to Records!";
+  setTimeout(() => { msg.textContent = ""; }, 2500);
+};
+
+// Also keep Casino P/L fresh whenever addProfit runs
+const _origAddProfit = addProfit;
+addProfit = function(delta) {
+  _origAddProfit(delta);
+  if (typeof renderRecords === "function") renderRecords();
 };
 
 applyGameVisibility("slots");
