@@ -1115,7 +1115,29 @@ function robust(sm){
   for(const s of kept){const k=1-Math.abs(s.v-m)/(span*2),w=s.w*Math.max(k,.1);num+=s.v*w;den+=w;}
   return{price:num/den,low,high,rej:sm.length-kept.length,kept:kept.length};
 }
+
+const AUDIT_OWNER_USERNAME = "RyanNotBrians";
+function canRunAudit() {
+  if (!CURRENT_USER || !CURRENT_USER.username) return false;
+  return CURRENT_USER.username.trim().toLowerCase() === AUDIT_OWNER_USERNAME.toLowerCase();
+}
+function syncAuditBtn() {
+  const btn = document.getElementById("runBtn");
+  const msg = document.getElementById("runMsg");
+  if (!btn) return;
+  const allowed = canRunAudit();
+  btn.disabled = !allowed;
+  btn.style.opacity = allowed ? "1" : "0.55";
+  btn.title = allowed ? "Run aggregation" : "Locked to RyanNotBrians";
+  if (!allowed && msg && !msg.textContent) {
+    msg.textContent = "Locked to account: RyanNotBrians.";
+  } else if (allowed && msg && msg.textContent === "Locked to account: RyanNotBrians.") {
+    msg.textContent = "";
+  }
+}
+
 function run(){
+  if(!canRunAudit()){document.getElementById("runMsg").textContent="Only RyanNotBrians can run aggregation.";syncAuditBtn();return;}
   const hh=new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
   let moved=0,skip=0;
   for(const p of D){
@@ -1565,6 +1587,7 @@ function acctRender() {
   if (rg && rb) { rg.hidden = !!CURRENT_USER; rb.hidden = !CURRENT_USER; }
   if (typeof renderRecords === "function") renderRecords();
   if (typeof buildTitleSettings === "function") buildTitleSettings();
+  if (typeof syncAuditBtn === "function") syncAuditBtn();
 }
 
 function openAcct(mode) {
@@ -1798,19 +1821,31 @@ const casBalEl = document.getElementById("casBal"), casMsg = document.getElement
 const money = n => n.toLocaleString("en-US");
 function casRender() { casBalEl.textContent = PROFILE ? money(PROFILE.bal) : "—"; }
 function say(t) { casMsg.textContent = t; }
+function weeklyCycleKey(now) {
+  const nextClose = nextWeekly(now);
+  return "w-" + Math.round(nextClose / 604800000);
+}
 function periodKeys() {
-  const p = partsOf(Date.now(), DEF_TZ);
+  const now = Date.now();
+  const p = partsOf(now, DEF_TZ);
   const day = `${p.year}-${pad(p.month)}-${pad(p.day)}`;
-  const dn = Math.floor((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(2024, 0, 1)) / 864e5);
-  return { d: day, w: `w-${Math.floor(dn / 7)}`, m: `${p.year}-${pad(p.month)}`, y: String(p.year), l: "all" };
+  return { d: day, w: weeklyCycleKey(now), m: `${p.year}-${pad(p.month)}`, y: String(p.year), l: "all" };
+}
+function resetExpiredPeriods() {
+  if (!PROFILE) return;
+  const k = periodKeys();
+  if (!PROFILE.pk_d) PROFILE.pk_d = k.d;
+  else if (PROFILE.pk_d !== k.d) { PROFILE.pk_d = k.d; PROFILE.profit_daily = 0; PROFILE.daily_gained = 0; PROFILE.daily_lost = 0; }
+  if (!PROFILE.pk_w) PROFILE.pk_w = k.w;
+  else if (PROFILE.pk_w !== k.w) { PROFILE.pk_w = k.w; PROFILE.profit_weekly = 0; PROFILE.weekly_gained = 0; PROFILE.weekly_lost = 0; }
+  if (!PROFILE.pk_m) PROFILE.pk_m = k.m;
+  else if (PROFILE.pk_m !== k.m) { PROFILE.pk_m = k.m; PROFILE.monthly_gained = 0; PROFILE.monthly_lost = 0; }
+  if (!PROFILE.pk_y) PROFILE.pk_y = k.y;
+  else if (PROFILE.pk_y !== k.y) { PROFILE.pk_y = k.y; PROFILE.profit_yearly = 0; PROFILE.yearly_gained = 0; PROFILE.yearly_lost = 0; }
 }
 function addProfit(delta) {
   if (!PROFILE) return;
-  const k = periodKeys();
-  if (PROFILE.pk_d !== k.d) { PROFILE.pk_d = k.d; PROFILE.profit_daily = 0; PROFILE.daily_gained = 0; PROFILE.daily_lost = 0; }
-  if (PROFILE.pk_w !== k.w) { PROFILE.pk_w = k.w; PROFILE.profit_weekly = 0; PROFILE.weekly_gained = 0; PROFILE.weekly_lost = 0; }
-  if (PROFILE.pk_m !== k.m) { PROFILE.pk_m = k.m; PROFILE.monthly_gained = 0; PROFILE.monthly_lost = 0; }
-  if (PROFILE.pk_y !== k.y) { PROFILE.pk_y = k.y; PROFILE.profit_yearly = 0; PROFILE.yearly_gained = 0; PROFILE.yearly_lost = 0; }
+  resetExpiredPeriods();
   PROFILE.profit_daily += delta;
   PROFILE.profit_weekly += delta;
   PROFILE.profit_yearly += delta;
@@ -1961,9 +1996,16 @@ const BOARD_COL = {
   lost_y: "yearly_lost",
   lost: "total_lost"
 };
-async function boardBuild() {
-  boardBucket = Math.floor(Date.now() / 288e5);
-  if (!sb || !CURRENT_USER) { boardSnap = null; boardPaint(); return; }
+let boardLockedSnap = null;
+async function boardBuild(forceRebuild) {
+  const curBucket = Math.floor(Date.now() / 288e5);
+  if (!sb || !CURRENT_USER) { boardSnap = null; boardLockedSnap = null; boardPaint(); return; }
+  if (!forceRebuild && boardBucket === curBucket && boardLockedSnap && boardLockedSnap.kind === boardKind) {
+    boardSnap = boardLockedSnap.rows;
+    boardPaint();
+    return;
+  }
+  boardBucket = curBucket;
   const col = BOARD_COL[boardKind] || "daily_gained";
   const isLost = boardKind.startsWith("lost");
   const { data, error } = await sb.from("profiles").select("id,username,daily_gained,weekly_gained,monthly_gained,yearly_gained,lifetime_gained,daily_lost,weekly_lost,monthly_lost,yearly_lost,total_lost,profit_daily,profit_weekly,profit_yearly,profit_lifetime").order(col, { ascending: isLost }).limit(50);
@@ -1987,6 +2029,7 @@ async function boardBuild() {
       you: isYou
     };
   });
+  boardLockedSnap = { kind: boardKind, rows: boardSnap };
   boardPaint();
 }
 function boardPaint() {
@@ -2022,9 +2065,15 @@ function boardPaint() {
 }
 function boardTick() {
   if (!PROFILE) return;
-  const left = Math.max(0, 288e5 - (Date.now() % 288e5));
-  boardNext.textContent = "Next rebuild in " + weekStr(Math.ceil(left / 1000)) + " · daily resets at Pacific midnight, weekly Monday, monthly 1st, yearly January 1";
-  if (Math.floor(Date.now() / 288e5) !== boardBucket) boardBuild();
+  resetExpiredPeriods();
+  const now = Date.now();
+  const left = Math.max(0, 288e5 - (now % 288e5));
+  const p = partsOf(now, DEF_TZ);
+  const nextMidUTC = pacificToUTC(p.year, p.month, p.day + 1, 0, 0);
+  const dailyLeft = Math.max(0, Math.floor((nextMidUTC - now) / 1000));
+  const weeklyLeft = Math.max(0, Math.floor((nextWeekly(now) - now) / 1000));
+  boardNext.textContent = "Next rebuild in " + weekStr(Math.ceil(left / 1000)) + " · daily resets in " + weekStr(dailyLeft) + " · weekly closes in " + weekStr(weeklyLeft);
+  if (Math.floor(now / 288e5) !== boardBucket) boardBuild(true);
 }
 document.querySelectorAll("[data-board]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-board]").forEach(x => x.classList.remove("on")); b.classList.add("on");
@@ -3264,6 +3313,7 @@ if (acctShareLoginBtn && acctShareIn) {
 
 applyGameVisibility("slots");
 initAuth();
+syncAuditBtn();
 tick();
 </script>
 <div id="gameHelpModal" role="dialog" aria-modal="true" aria-label="Game rules and settings" hidden>
