@@ -1,4 +1,4 @@
-Site: (https://github.com/user-attachments/files/36878927/README.3.md)
+Site: (https://ryannotbrian-s.github.io/tsr-values/)
 # tsr-values
 # Tap Simulator: Reborn — Value Index (`index-v23.html`)
 
