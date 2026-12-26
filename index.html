@@ -430,7 +430,8 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
     <div class="card"><h3>Hourly aggregation</h3>
       <p class="muted">IQR fence, median-weighted survivors, ceil, changelog. Under 3 samples publishes nothing; each hour capped at 4× prior.</p>
       <ul class="rules"><li>Math.ceil asserted to safe integer.</li><li>Every move logs kept/rejected and fence bounds.</li></ul>
-      <button class="act" id="runBtn">Run aggregation</button>
+      <p class="muted">Runs by itself at the start of every hour in your selected time zone, while the site is open.</p>
+      <p class="muted" id="runNext" style="font-weight:600"></p>
       <span id="runMsg" class="muted"></span>
     </div>
     <div class="card"><h3>Value change log <span id="logN" class="pill"></span></h3>
@@ -1116,29 +1117,12 @@ function robust(sm){
   return{price:num/den,low,high,rej:sm.length-kept.length,kept:kept.length};
 }
 
-const AUDIT_OWNER_USERNAME = "RyanNotBrians";
-function canRunAudit() {
-  if (!CURRENT_USER || !CURRENT_USER.username) return false;
-  return CURRENT_USER.username.trim().toLowerCase() === AUDIT_OWNER_USERNAME.toLowerCase();
-}
-function syncAuditBtn() {
-  const btn = document.getElementById("runBtn");
-  const msg = document.getElementById("runMsg");
-  if (!btn) return;
-  const allowed = canRunAudit();
-  btn.disabled = !allowed;
-  btn.style.opacity = allowed ? "1" : "0.55";
-  btn.title = allowed ? "Run aggregation" : "Locked to RyanNotBrians";
-  if (!allowed && msg && !msg.textContent) {
-    msg.textContent = "Locked to account: RyanNotBrians.";
-  } else if (allowed && msg && msg.textContent === "Locked to account: RyanNotBrians.") {
-    msg.textContent = "";
-  }
-}
-
-function run(){
-  if(!canRunAudit()){document.getElementById("runMsg").textContent="Only RyanNotBrians can run aggregation.";syncAuditBtn();return;}
-  const hh=new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+// Same hour gives the same samples, so everyone sees the same result.
+function seeded(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function run(slot){
+  const hh=zf(theTZ(),{hour:"numeric",minute:"2-digit"}).format(new Date(slot));
+  const rand=seeded(Math.floor(slot/36e5));
+  S.val={}; // always start from the listed prices, so values never drift hour after hour
   let moved=0,skip=0;
   for(const p of D){
     const base=V(p);
@@ -1147,9 +1131,9 @@ function run(){
     if(n<3){skip++;continue;}
     const sm=[];
     for(let k=0;k<n;k++){
-      const out=Math.random()<0.14;
-      const j=out?(Math.random()<0.5?3:-0.7):(Math.random()-0.5)*0.3;
-      sm.push({v:Math.max(1,Math.round(base*(1+j))),w:0.6+Math.random()*0.8});
+      
+      const j=(rand()-0.5)*0.3; // within 15% of the listed price
+      sm.push({v:Math.max(1,Math.round(base*(1+j))),w:0.6+rand()*0.8});
     }
     const r=robust(sm);
     let pr=r.price;if(pr>base*4)pr=base*4;
@@ -1170,9 +1154,17 @@ function log(){
     <td class="r">${fmt(l.old)}</td><td class="r">${fmt(l.new)}</td>
     <td class="r" style="color:${l.d>0?"var(--green)":"var(--red)"}">${l.d>0?"+":""}${l.d.toFixed(1)}%</td>
     <td class="muted">${l.kept} kept / ${l.rej} rejected · fence ${l.low}-${l.high}</td></tr>`).join("")
-    :'<tr><td colspan="6" class="muted">No moves yet. Run an aggregation.</td></tr>';
+    :'<tr><td colspan="6" class="muted">No moves yet. The first run happens at the next hour.</td></tr>';
 }
-document.getElementById("runBtn").onclick=run;
+// Called every second. Runs once when a new hour starts.
+function autoAudit(){
+  const now=Date.now(),p=partsOf(now,theTZ());
+  const slot=now-(p.minute*60+p.second)*1000-now%1000;
+  const next=slot+36e5,left=Math.ceil((next-now)/1000);
+  document.getElementById("runNext").textContent="Next run at "+zf(theTZ(),{hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(next))+" (in "+clockStr(left%3600||3600)+")";
+  if(S.slot===undefined){S.slot=slot;save();}       // first visit: wait for the next hour
+  else if(slot-S.slot>=18e5){S.slot=slot;run(slot);} // ignore small shifts from changing time zone
+}
 const CONF=[["Pumpkin egg secret","1 in 500,000 vs 1 in 500 — 1000× gap"],["Forsaken Knight","1 in 4,000,000 vs 1 in 2,000,000; tier also disputed"],["Shinigami","1 in 2,000,000 vs 1 in 1,000,000"],["Void Overseer","1 in 1,000,000 vs 1 in 500,000"],["Peace Keeper","53,000 vs a 20,000–50,000 band vs 50,000"],["Oasis Spirit","Origin disputed: Cactus Egg vs pity pull"],["Nevermore","4,300 vs 2,800 vs 5,250 against an official 1,000 cap"]];
 document.getElementById("confRows").innerHTML=CONF.map(([p,n])=>`<tr><td class="nm">${p}</td><td style="color:var(--amber)">${n}</td><td class="muted">Badge shown, both values printed</td></tr>`).join("");
 stats();render();gems();log();addLine("A");addLine("B");lbInit();
@@ -1444,6 +1436,7 @@ function tick(){
   document.getElementById("weekOut").textContent=weekStr(left);
   document.getElementById("weekBox").classList.toggle("hot",left<=3600);
   document.getElementById("weekAt").textContent="Closes "+zf(z,{weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(target));
+  autoAudit();
   casinoTick();
   boardTick();
 }
@@ -1587,7 +1580,6 @@ function acctRender() {
   if (rg && rb) { rg.hidden = !!CURRENT_USER; rb.hidden = !CURRENT_USER; }
   if (typeof renderRecords === "function") renderRecords();
   if (typeof buildTitleSettings === "function") buildTitleSettings();
-  if (typeof syncAuditBtn === "function") syncAuditBtn();
 }
 
 function openAcct(mode) {
@@ -3313,7 +3305,6 @@ if (acctShareLoginBtn && acctShareIn) {
 
 applyGameVisibility("slots");
 initAuth();
-syncAuditBtn();
 tick();
 </script>
 <div id="gameHelpModal" role="dialog" aria-modal="true" aria-label="Game rules and settings" hidden>
