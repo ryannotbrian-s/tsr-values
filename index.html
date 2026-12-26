@@ -689,6 +689,10 @@ document.querySelectorAll(".tb").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tb").forEach(x=>x.classList.remove("on"));b.classList.add("on");
   document.querySelectorAll(".pane").forEach(p=>p.classList.add("hide"));
   document.getElementById("p-"+b.dataset.tab).classList.remove("hide");
+  if(b.dataset.tab==="casino"){
+    const cur=document.querySelector("[data-game].on")?.dataset.game||"slots";
+    applyGameVisibility(cur);
+  }
 });
 const priced=()=>D.filter(p=>V(p)!==null);
 function addLine(side){
@@ -1627,7 +1631,7 @@ function pkDraw(reveal){
   const fill=(id,cs,sel)=>{
     document.getElementById(id).innerHTML=cs.map((c,i)=>{
       const isDisc=sel&&pk.sel.has(i);
-      return `<div class="cf${c.k==="h"||c.k==="d"?" red":""}${isDisc?" disc":""}" data-i="${i}"><span>${c.r}${c.s}${isDisc?'<span class="discTag">DROP</span>':""}</span></div>`;
+      return `<div class="cf${c.k==="h"||c.k==="d"?" red":""}${isDisc?" disc":""}" data-i="${i}"><span style="display:flex;flex-direction:column;align-items:center;line-height:1.05">${c.r}<span>${c.s}</span>${isDisc?'<span class="discTag">DROP</span>':""}</span></div>`;
     }).join("");
   };
   fill("pkYou",pk.you,true);fill("bk0",pk.b0,false);fill("bk1",pk.b1,false);
@@ -1675,6 +1679,7 @@ document.getElementById("pkDraw").onclick=()=>{
   else pkOut.textContent=`${best[0][0]} wins with ${NAMES[best[0][1][0]]}. You had ${NAMES[sY[0]]}.`;
 };
 
+applyGameVisibility("slots");
 initAuth();
 tick();
 </script>
