@@ -794,7 +794,7 @@ const EVO={
   "Operating System Evo":["Operating System",3.25],"Operating System Evo 2":["Operating System",9.5],"Operating System OBLITERATED":["Operating System",22.5]
 };
 const evoTag=p=>EVO[p.name]?` <span class="badge b-evo">Evolved ${EVO[p.name][1]}x</span>`:"";
-const QUOTES={"Sand Sovereign":{"Rainbow|None":1350},"King Shroomie":{"Diamond|Cursed":1100},"Nevermore":{"Diamond|Cursed":52500},"Deadeye":{"Rainbow|None":700},"Capachula":{"Rainbow|None":2500},"Tuskbreaker":{"Golden|None":250,"Rainbow|Electric":2500},"Lucky Horseshoe":{"Diamond|None":7000}};
+const QUOTES={"Artificial Soul":{"Rainbow|None":1600},"Sand Sovereign":{"Rainbow|None":1350},"King Shroomie":{"Diamond|Cursed":1100},"Nevermore":{"Diamond|Cursed":52500},"Deadeye":{"Rainbow|None":700},"Capachula":{"Rainbow|None":2500},"Tuskbreaker":{"Golden|None":250,"Rainbow|Electric":2500},"Lucky Horseshoe":{"Diamond|None":7000}};
 const RAW=`Headless Horseman|Secret II|Halloween Egg|1 in 1,000|Event|18|107500|High|Stable|2|1|105K game.guide vs 110K VVX
 The Flying Dutchman|Secret II|Pirate event egg|unpublished|Event|16|102500|Low|Rising|2|0|110K vs 95K
 Bloodborne Ruler|Secret X|Pirate event|unpublished|Event|25|78750|Medium|Rising|2|0|90K vs 67.5K
@@ -871,7 +871,7 @@ Deadeye|Secret II|Event|unpublished|Event|23761|45|Low|Stable|1|0|single source
 High Noon|Secret I|Event|unpublished|Event|67984|45|Low|Stable|1|0|single source
 Ice Age Specter|Secret I|Ice Age event|unknown|Event|72831|45|Low|Dropping|1|0|single source
 Tyrannosaurus Rex|Secret I|Jurassic Egg|unknown|Active|20091|45|Low|Stable|1|0|single source
-Artificial Soul|Secret I|Christmas event|unknown|Event|35106|40|Medium|Rising|1|0|highest exist Christmas secret
+Artificial Soul|Secret I|Christmas event|unknown|Event|35106|146|Medium|Rising|0|0|base worked out from your Rainbow quote (1600 / 11)
 Glacial Dragon|Secret I|Permafrost Egg|unknown|Active|19065|40|Low|Stable|1|0|single source
 Inferno Dragon|Secret I|Volcanic Egg|1 in 500,000|Active|3067|40|Low|Stable|1|0|single source
 Sharkie|Secret I|Pirate event|unpublished|Event|6616|40|Low|Rising|1|0|Rainbow quoted 305
@@ -1029,7 +1029,8 @@ function addLine(side){
   div.className="line";
   const top=document.createElement("div");top.className="lineTop";
   const sel=document.createElement("select");sel.className="pet";
-  priced().forEach(p=>sel.append(new Option(p.name,String(p.i))));
+  const az=n=>n.replace(/^30M /,""); // "30M Cursed Gift" files under C
+  priced().sort((a,b)=>az(a.name).localeCompare(az(b.name))).forEach(p=>sel.append(new Option(p.name,String(p.i))));
   const rm=document.createElement("button");rm.className="rm";rm.textContent="×";
   rm.onclick=()=>{div.remove();calc();};
   top.append(sel,rm);
