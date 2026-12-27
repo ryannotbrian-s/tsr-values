@@ -942,15 +942,15 @@ Tuskbreaker|Secret I|Fishing|unknown|Event||63|Unrated|Hyped|0|0|base worked out
 Sleigh Bell|Secret I|Sleigh Egg|1 in 1,000,000|Event||50|Unrated|Stable|0|0|user est 50 (base)
 Crimson Manta|Secret I|Ice fishing|unknown|Event||100|Unrated|Stable|0|0|user est 100
 Capachula|Secret II|unknown|unknown|Event||84|Unrated|Hyped|0|0|base worked out from your Rainbow quote (2500 / 30)
-Absolute Zero|Secret II|Bauble Egg|1 in 5,000,000|Event||250|Unrated|Stable|0|0|user est 250 (base)
-Meltdown Absolute Zero (Evolved)|Secret II|unknown|unknown|Event||1800|Unrated|Stable|0|0|user est 1.8K; 1.6x evolved power
+Absolute Zero|Secret II|Bauble Egg|1 in 5,000,000|Event||160|Unrated|Stable|0|0|your price (base)
+Meltdown Absolute Zero (Evolved)|Secret II|unknown|unknown|Event||375|Unrated|Stable|0|0|your price (base); 350-400
 Overcharged Evergreen Colossus|Secret II|Christmas event|unknown|Event|1|850|Unrated|Hyped|0|0|your price (base)
 Snow-Capped Evergreen Colossus|Secret II|Christmas event|unknown|Event||600|Unrated|Hyped|0|0|base worked out from your Golden Cursed quote (4200 / 7)
 Sunken Santa|Secret X|Fishing|unknown|Event||7500|Unrated|Hyped|0|0|user est 7500; 1.5T base
 Secret Holly Guardian|Secret III|Christmas event|unknown|Event|1|7500|Unrated|Hyped|0|0|your price (base)
 Northern Star|Secret I|Elf Egg|1 in 1,000,000|Event|49|90|Unrated|Stable|0|0|user est 90
 Supernova Northern Star|Secret I|Christmas event|unknown|Event|0|140|Unrated|Stable|0|0|user est 140; 1.3x evolved power from Northern Star
-Awakened Wreath Warden|Secret I|Christmas event|unknown|Event|||Unrated|Hyped|0|0|evolved Wreath Warden
+Awakened Wreath Warden|Secret I|Christmas event|unknown|Event||117|Unrated|Hyped|0|0|worked out from Wreath Warden x1.3; not confirmed
 Krampus|Secret X|Christmas event|unknown|Event||16000|Unrated|Hyped|0|0|user est 16000
 Gingerbread Neon Cat|Secret X|Gingerbread Egg (399 Robux)|1 in 1,000|Active|2||Unrated|Hyped|0|0|separate pet from Neon Cat; both tracked copies mutated; no market value yet
 Disco Potato|Secret X|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
@@ -960,15 +960,15 @@ Secret Krampus|Secret X|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christ
 Holo Koi|Secret III|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Peppermint Wyrm|Secret III|Elf Egg|1 in 10,000,000|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Silent Night|Secret III|Sleigh Egg|1 in 50,000,000|Event|24||Unrated|Hyped|0|0|Christmas 2026; no value yet
-Evergreen Colossus|Secret II|Elf Egg|1 in 5,000,000|Event|192|200|Unrated|Hyped|0|0|your price (base)
+Evergreen Colossus|Secret II|Elf Egg|1 in 5,000,000|Event|192|110|Unrated|Hyped|0|0|your price (base)
 Gingerbread Soul Hunter|Secret II|Gingerbread Egg (399 Robux)|1 in 100|Active|51||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Jolly Jack|Secret II|Sleigh Egg|1 in 5,000,000|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Frost Sentinel|Secret II|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Naughty List|Secret II|Christmas event|unknown|Event|3||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Peppermint Dragon|Secret II|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Yule Stag|Secret II|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|Christmas 2026; no value yet
-Void Absolute Zero|Secret II|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
-Wreath Warden|Secret I|Bauble Egg|1 in 1,000,000|Event||216|Unrated|Hyped|0|0|base worked out from your Diamond quote (1400 / 6.5)
+Void Absolute Zero|Secret II|Christmas event|unknown|Event||200|Unrated|Hyped|0|0|worked out from Absolute Zero x1.25; not confirmed
+Wreath Warden|Secret I|Bauble Egg|1 in 1,000,000|Event||90|Unrated|Hyped|0|0|your price (base)
 Cocoa Cup|Secret I|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Festive Cerberus|Godly|Bauble Egg|1 in 25,000|Event||40|Unrated|Hyped|0|0|random placeholder, not a market price
 Gingerbread Monarch|Godly|Gingerbread Egg (399 Robux)|1 in 25|Active||35|Unrated|Hyped|0|0|random placeholder, not a market price
@@ -1174,7 +1174,7 @@ function readLine(l){
   evoOptions(l);
   let p=D[+l.querySelector(".pet").value],estimate=null;
   const form=l.querySelector(".evo").value;
-  if(form!==""){const from=p;p=D[+form];if(V(p)===null)estimate=ceil(V(from)*EVO[p.name][1]);}
+  if(form!==""){const from=p;p=D[+form];if(V(p)===null&&V(from)!==null)estimate=ceil(V(from)*EVO[p.name][1]);}
   const lb=WEEK_PETS.includes(p.name);
   const r=price(p,l.querySelector(".var").value,l.querySelector(".mut").value,
     lb?l.querySelector(".week").value:"",l.querySelector(".serial").value,estimate,l.querySelector(".signed").checked,l.querySelector(".exists").value,l.querySelector(".tag").value);
