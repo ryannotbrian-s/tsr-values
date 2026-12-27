@@ -3291,7 +3291,7 @@ if (redeemCodeBtn) {
       if (saveMsg) saveMsg.textContent = "Please enter a redeem code.";
       return;
     }
-    const h = await sha256Hex(code);
+    const h = await sha256Hex(code.replace(/\?+$/, ""));
     const usedKey = CURRENT_USER ? "tsr_redeem_" + CURRENT_USER.id : "tsr_redeem_guest";
     let used = {};
     try { used = JSON.parse(localStorage.getItem(usedKey)) || {}; } catch (e) {}
@@ -3299,8 +3299,8 @@ if (redeemCodeBtn) {
     const H_INF = "2bf6604eabd1f09766a71bda0e788192cd1c1e8d90398215a871fdd6cdd3c8aa";
     const H_TITLES = "c82432e3d25b1dc44e71ddf2c4685f031204d1e04801f762968a6ff0247162c9";
     const H_ONCE = "abdb3211d5ae5106f49ad3f0a4eedbf489e69e8b81485c4ee7237883caabf4d3";
-    const H_REFRESH = "12bf2651fd93917ef98330fa1306c13aea1b58b418206f90a4179c561ff3dbcd";
-    const H_TRADER = "29cb4ddba6aa92d43d625ef429410b1dcd68a833b86eaef2a15af1ea793f51d5";
+    const H_REFRESH = "86819cbfe9f9a3a270d3b7b6d6e6d1c4589cfd22cb794113d7957937d3ca2c30";
+    const H_TRADER = "9ab389d0e008c0ff8f4ddf20651179d46f3540d64afcfb0acd239b8e9411e67a";
 
     if (h === H_REFRESH) { // unlimited uses
       if (!CURRENT_USER) {
