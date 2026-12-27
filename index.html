@@ -184,6 +184,14 @@ body.still *{animation:none!important}
 .t-nest-keeper,#acctBtn.t-nest-keeper{background:#065f46;color:#a7f3d0}
 .t-shadow-hatcher,#acctBtn.t-shadow-hatcher{background:#09090b;color:#a855f7;border-color:#7e22ce;animation:tGlow 2.2s ease-in-out infinite}
 .t-tapin,#acctBtn.t-tapin{background:#2563eb;color:#ffe14a}
+/* secret title: cotton candy purple */
+.t-real-trader,#acctBtn.t-real-trader{position:relative;background:linear-gradient(100deg,#8b3fd9,#c86bff,#ff9be6,#b9a2ff,#9fd8ff,#e58bff,#8b3fd9);background-size:300% 100%;color:#fff;border-color:#5b1e99;text-shadow:0 1px 2px #4a1178,0 0 8px #ff8fe0;animation:tFlow 3s linear infinite,candyGlow 1.8s ease-in-out infinite}
+.t-real-trader::before,.t-real-trader::after{content:"✦";font-size:11px;line-height:1;margin:0 3px;animation:candyTwinkle 1.4s ease-in-out infinite}
+.t-real-trader::after{animation-delay:.7s}
+.title-badge.t-real-trader::before,.title-badge.t-real-trader::after{margin:0}
+.tbtn.secret.locked{opacity:.75;filter:saturate(.55);cursor:help}
+@keyframes candyGlow{0%,100%{box-shadow:0 3px 0 var(--ink),0 0 6px #d78bff}50%{box-shadow:0 3px 0 var(--ink),0 0 18px #ff9be6,0 0 28px #b06bff}}
+@keyframes candyTwinkle{0%,100%{opacity:.3}50%{opacity:1}}
 @keyframes tFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @keyframes tGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
 
@@ -1594,7 +1602,7 @@ function applyTitleToAcctBtn() {
     if (cls.startsWith("t-")) acctBtn.classList.remove(cls);
   });
   if (CURRENT_USER) {
-    const curTitle = UI.title || "";
+    const curTitle = UI.title === "Real Trader" && !hasRealTrader() ? "" : UI.title || "";
     if (curTitle) {
       acctBtn.classList.add(tSlug(curTitle));
     }
@@ -2597,7 +2605,8 @@ const SPEC_TITLES = [
   { name:"Goldsmith", req:"Special title" },
   { name:"Nest Keeper", req:"Special title" },
   { name:"Shadow Hatcher", req:"Hatch 25 Secret pets", secretsNeed:25 },
-  { name:"Tapin", req:"Special title" }
+  { name:"Tapin", req:"Special title" },
+  { name:"Real Trader", req:"Accessed with redeem code", secret:true }
 ];
 
 const HATCH_KEY = () => CURRENT_USER ? "tsr_hatch_" + CURRENT_USER.id : "tsr_hatch_guest";
@@ -2783,7 +2792,13 @@ function isProgUnlocked(item){
   const gained = PROFILE ? Number(PROFILE.lifetime_gained || 0) : 0;
   return gained >= item.tokens;
 }
+function hasRealTrader(){
+  if(!CURRENT_USER) return false;
+  if(UI.realTrader === CURRENT_USER.id) return true;
+  try { return !!JSON.parse(localStorage.getItem("tsr_redeem_" + CURRENT_USER.id)).realTrader; } catch(e) { return false; }
+}
 function isSpecUnlocked(item){
+  if(item.secret) return hasRealTrader(); // only its own code, never "unlock all"
   if(UI.allTitlesUnlocked) return true;
   const h = loadHatch();
   const n = Object.keys(h.found).length;
@@ -2797,7 +2812,7 @@ function buildTitleSettings(){
   const st = document.getElementById("specTitles");
   const pv = document.getElementById("activeTitlePreview");
   if(!pt || !st) return;
-  const cur = UI.title || "Noob";
+  const cur = UI.title === "Real Trader" && !hasRealTrader() ? "Noob" : UI.title || "Noob";
   const gained = PROFILE ? Number(PROFILE.lifetime_gained || 0) : 0;
   pv.innerHTML = `Equipped: <span class="title-badge ${tSlug(cur)}">${cur}</span> <span class="muted" style="margin-left:8px">Lifetime gained: ${gained.toLocaleString("en-US")} tokens</span>`;
   pt.innerHTML = PROG_TITLES.map(item => {
@@ -2806,10 +2821,14 @@ function buildTitleSettings(){
   }).join("");
   st.innerHTML = SPEC_TITLES.map(item => {
     const ok = isSpecUnlocked(item);
-    return `<button type="button" class="tbtn ${tSlug(item.name)}${cur===item.name?" on":""}${ok?"":" locked"}" data-title="${item.name}" title="${item.req}" ${ok?"":"disabled"}>${item.name}${ok?"":" 🔒"}</button>`;
+    return `<button type="button" class="tbtn ${tSlug(item.name)}${cur===item.name?" on":""}${ok?"":" locked"}${item.secret?" secret":""}" data-title="${item.name}" title="${item.req}" ${ok?"":item.secret?'aria-disabled="true"':"disabled"}>${item.name}${ok?"":" 🔒"}</button>`;
   }).join("");
   document.querySelectorAll("[data-title]").forEach(b => b.onclick = () => {
     if(b.disabled) return;
+    if(b.getAttribute("aria-disabled") === "true"){ // phones have no hover
+      pv.textContent = "Accessed with redeem code";
+      return;
+    }
     UI.title = b.dataset.title;
     applyUI();
     buildTitleSettings();
@@ -3280,8 +3299,32 @@ if (redeemCodeBtn) {
     const H_INF = "2bf6604eabd1f09766a71bda0e788192cd1c1e8d90398215a871fdd6cdd3c8aa";
     const H_TITLES = "c82432e3d25b1dc44e71ddf2c4685f031204d1e04801f762968a6ff0247162c9";
     const H_ONCE = "abdb3211d5ae5106f49ad3f0a4eedbf489e69e8b81485c4ee7237883caabf4d3";
+    const H_REFRESH = "12bf2651fd93917ef98330fa1306c13aea1b58b418206f90a4179c561ff3dbcd";
+    const H_TRADER = "29cb4ddba6aa92d43d625ef429410b1dcd68a833b86eaef2a15af1ea793f51d5";
 
-    if (h === H_INF) {
+    if (h === H_REFRESH) { // unlimited uses
+      if (!CURRENT_USER) {
+        if (saveMsg) saveMsg.textContent = "Log in first to reset your refresh cooldown.";
+        return;
+      }
+      setRecRefreshAt(0);
+      recRefreshTick();
+      const rm = document.getElementById("recRefreshMsg");
+      if (rm) rm.textContent = "";
+      if (saveMsg) saveMsg.textContent = "Code redeemed! Your gambling board refresh is ready.";
+    } else if (h === H_TRADER) {
+      if (!CURRENT_USER) {
+        if (saveMsg) saveMsg.textContent = "Log in first to unlock this title.";
+        return;
+      }
+      used.realTrader = true;
+      try { localStorage.setItem(usedKey, JSON.stringify(used)); } catch (e) {}
+      UI.realTrader = CURRENT_USER.id;
+      applyUI();
+      buildTitleSettings();
+      if (typeof spawnWinConfetti === "function") spawnWinConfetti();
+      if (saveMsg) saveMsg.textContent = "Code redeemed! Secret title Real Trader unlocked.";
+    } else if (h === H_INF) {
       if (!PROFILE) {
         if (saveMsg) saveMsg.textContent = "Log in first to redeem tokens.";
         return;
