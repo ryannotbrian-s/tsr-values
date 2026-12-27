@@ -226,6 +226,7 @@ body.dark .he-hand-pill{background:#ffd21f;color:#14123a}
 #gameHelpModal[hidden]{display:none}
 .helpCard{background:#fff;border:4px solid var(--ink);border-radius:20px;box-shadow:0 7px 0 var(--ink);padding:18px;width:100%;max-height:100%;overflow-y:auto;color:var(--ink);animation:tapFadeIn .22s ease-out}
 .helpCard h4{margin:10px 0 2px;font-size:14px}
+.helpCard ol{margin:6px 0 12px 20px;padding:0;font-size:13px;line-height:1.5}
 .helpCard .helpBtns{display:flex;gap:8px;margin-top:6px}
 .helpCard .helpBtns button{flex:1}
 @media(min-width:900px){body.help-open header,body.help-open main,body.help-open footer{max-width:calc(100% - 388px)}}
@@ -2859,25 +2860,41 @@ buildTitleSettings();
 /* game rules / settings modal */
 const rules = (goal, steps, pays) =>
   `<p>${goal}</p><h4>How to play</h4><ul>${steps.map(x => `<li>${x}</li>`).join("")}</ul><h4>Payouts</h4><ul>${pays.map(x => `<li>${x}</li>`).join("")}</ul>`;
+const list = (title, items) => `<h4>${title}</h4><ul>${items.map(x => `<li>${x}</li>`).join("")}</ul>`;
+const RANK_ORDER = "Card order, low to high: 2, 3, 4, 5, 6, 7, 8, 9, 10, J (Jack), Q (Queen), K (King), A (Ace).";
+const HAND_LIST = `<h4>Hands, best to worst</h4><ol>${[
+  ["Straight flush", "five in a row, same suit: 5♥ 6♥ 7♥ 8♥ 9♥. 10 to Ace is the royal flush, the best of all"],
+  ["Four of a kind", "Q Q Q Q"],
+  ["Full house", "three of one and two of another: 8 8 8 K K"],
+  ["Flush", "five of the same suit, any order"],
+  ["Straight", "five in a row, any suits: 4 5 6 7 8"],
+  ["Three of a kind", "7 7 7"],
+  ["Two pair", "J J 4 4"],
+  ["Pair", "10 10"],
+  ["High card", "nothing above; your highest card counts"]
+].map(([n, d]) => `<li><b>${n}</b>: ${d}</li>`).join("")}</ol>`;
+const CARD_HELP = list("The cards", [RANK_ORDER, "Suits are ♠ ♥ ♦ ♣. No suit beats another.", "An Ace is high, but can also start a straight: A 2 3 4 5.", "If two players have the same kind of hand, the higher cards in it usually decide."]) + HAND_LIST;
 const GAME_HELP = {
   slots: { title: "🥚 Egg Slots", html: rules("Spin three reels and try to match the symbols.",
     ["Pick a bet, or choose <b>Custom…</b> and type one.", "Press <b>Spin</b> and wait for the reels to stop.", "Your last 6 results show under the reels."],
     ["Three 🥚 pays 2× your bet, 🐣 4×, 🦎 10×", "Three 🐉 pays 30×, ✨ 150×, 👑 1,000×", "Two matching returns your bet", "No match loses your bet"]) },
   roul: { title: "🎡 Roulette", html: rules("Guess where the wheel lands, from 0 to 36.",
     ["Choose a bet type in the first menu.", "For <b>Straight number</b>, also type a number from 0 to 36.", "Pick your stake and press <b>Spin</b>.", "0 is green and only wins a straight bet on 0."],
-    ["Red, Black, Odd, Even, 1–18, 19–36: 2×", "1st, 2nd or 3rd dozen: 3×", "Straight number: 36×"]) },
+    ["Red, Black, Odd, Even, 1–18, 19–36: 2×", "1st, 2nd or 3rd dozen: 3×", "Straight number: 36×"]) +
+    list("The numbers", ["Red: 1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36", "Black: every other number from 1 to 36", "0 is green: not red, black, odd or even", "Dozens: 1–12, 13–24, 25–36"]) },
   bj: { title: "🃏 Blackjack", html: rules("Finish closer to 21 than the dealer without going over.",
-    ["Pick a bet and press <b>Deal</b>.", "Number cards count as shown, J, Q and K count 10, an Ace counts 1 or 11.", "<b>Hit</b> takes a card. <b>Stand</b> ends your turn.", "<b>Double</b> (first two cards only) doubles your bet and gives you exactly one more card.", "The dealer draws until reaching 17 or more."],
-    ["Win: 2× your bet back", "Blackjack (21 with your first two cards): 2.5× back", "Tie: your bet is returned", "Over 21, or the dealer is higher: you lose your bet"]) },
+    ["Pick a bet and press <b>Deal</b>.", "<b>Hit</b> takes a card. <b>Stand</b> ends your turn.", "<b>Double</b> (first two cards only) doubles your bet and gives you exactly one more card.", "The dealer draws until reaching 17 or more."],
+    ["Win: 2× your bet back", "Blackjack (21 with your first two cards): 2.5× back", "Tie: your bet is returned", "Over 21, or the dealer is higher: you lose your bet"]) +
+    list("Card values", ["2 to 10 count as the number shown", "J (Jack), Q (Queen) and K (King) are face cards and count 10", "A (Ace) counts 11, or 1 if 11 would take you over 21", "Example: A + K = 21, a Blackjack. A + 6 is 17 or 7", "Suits don't matter"]) },
   poker: { title: "♠️ Poker (5-card draw)", html: rules("Make a better five-card hand than Bot Rook and Bot Vex.",
-    ["Press <b>Deal</b>. It costs 50 tokens.", "Click the cards you want to throw away; they show <b>DROP</b>. Click again to keep one.", "Press <b>Draw</b> to replace them and see who won.", "Hands from low to high: High card, Pair, Two pair, Three of a kind, Straight, Flush, Full house, Four of a kind, Straight flush."],
-    ["Win: 150 tokens", "Tie for best hand: 50 tokens back", "Lose: your 50 is gone"]) },
+    ["Press <b>Deal</b>. It costs 50 tokens.", "Click the cards you want to throw away; they show <b>DROP</b>. Click again to keep one.", "Press <b>Draw</b> to replace them and see who won."],
+    ["Win: 150 tokens", "Tie for best hand: 50 tokens back", "Lose: your 50 is gone"]) + CARD_HELP },
   hatch: { title: "🥚 Pet Hatcher", html: rules("Open eggs to collect pets. Rarer pets are much harder to get.",
     ["Each egg costs 50 tokens. Open 1, 7 or 11 at once.", "<b>Auto Hatch</b> keeps opening your chosen batch until you press it again or run out of tokens.", "Variants: Golden (1 in 25), Diamond (1 in 100), Rainbow (1 in 500).", "Mutations range from 1 in 50 to 1 in 5,000.", "Your collection and top 3 pets are in the <b>Records</b> tab."],
     ["Only a pet that is new for its variant pays", "10 to 30 tokens for the most common", "100, 1,000, 10,000 or 100,000 as the combined odds get rarer"]) },
   holdem: { title: "♠️ Texas Hold'em", html: rules("Make the best five-card hand from your 2 cards and the 5 shared cards.",
     ["Choose how many AIs and your Big Blind, then press <b>Deal Hand</b>. More AIs allow bigger blinds.", "One AI is the Small Blind (half your bet) and one is the Dealer. You always act last.", "Cards come in stages: your 2, then 3 shared (Flop), 1 more (Turn), 1 more (River).", "<b>Check / Call</b> matches the amount shown (0 means check).", "<b>Raise</b>: type an amount bigger than the call amount first.", "<b>Fold</b> gives up the hand and what you put in."],
-    ["Win: a share of the pot, scaled up with more AIs, and at least your Big Blind + 10", "A tie for best hand counts as your win", "Lose: what you put in is gone"]) },
+    ["Win: a share of the pot, scaled up with more AIs, and at least your Big Blind + 10", "A tie for best hand counts as your win", "Lose: what you put in is gone"]) + CARD_HELP },
   board: { title: "🏆 Gambling Board", html: rules("See how you compare with other players.",
     ["Pick Daily, Weekly, Monthly, Yearly or Lifetime.", "The <b>Lost</b> buttons rank tokens spent on bets and eggs.", "The board rebuilds every 8 hours.", "Daily resets at midnight Pacific. Weekly closes Friday 12:01 PM Pacific."],
     ["The board pays no tokens", "Gained counts game payouts, including returned bets", "Lost counts every bet placed, even on rounds you win", "Claims, bailouts and redeem codes don't count"]) }
