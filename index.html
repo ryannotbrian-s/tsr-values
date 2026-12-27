@@ -603,11 +603,13 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
       </div>
       <div class="card game hide" id="g-poker">
         <h3>Poker</h3>
-        <p class="muted">Five-card draw against two bots. Ante 50 each, discard what you like, best hand takes the pot.</p>
+        <p class="muted">Five-card draw against two bots. You and both bots put in the same bet, discard what you like, best hand takes the pot.</p>
         <div class="seat"><div class="handHead"><b>Bot Rook</b><span class="handScore" id="bk0Label">—</span></div><div class="hand" id="bk0"></div></div>
         <div class="seat"><div class="handHead"><b>Bot Vex</b><span class="handScore" id="bk1Label">—</span></div><div class="hand" id="bk1"></div></div>
         <div class="seat"><div class="handHead"><b>You</b><span class="handScore" id="pkYouLabel">Select cards to discard</span></div><div class="hand" id="pkYou"></div></div>
         <div class="filters">
+          <select id="pkBet" aria-label="Poker bet"><option value="10">Bet 10</option><option value="50">Bet 50</option><option value="100">Bet 100</option><option value="250">Bet 250</option><option value="500">Bet 500</option><option value="1000">Bet 1,000</option><option value="custom">Custom…</option></select>
+          <input id="pkCustom" type="number" min="1" step="1" placeholder="Custom bet" style="width:110px" hidden>
           <button class="act" id="pkDeal">Deal</button>
           <button class="act" id="pkDraw">Draw</button>
           <button class="game-help-btn" type="button" data-help="poker">⚙ Settings / Rules</button>
@@ -1400,7 +1402,7 @@ function syncCasPrefs(){
   pane.classList.add("cas-"+(UI.casStyle||"arcade"));
   document.body.classList.toggle("cas-hide-tips",UI.casTips==="hide");
   const defB=UI.casDefBet||"10";
-  ["slotBet","rAmt","bjBet"].forEach(id=>{
+  ["slotBet","rAmt","bjBet","pkBet"].forEach(id=>{
     const el=document.getElementById(id);
     if(el && [...el.options].some(o=>o.value===defB) && !el.dataset.touched)el.value=defB;
   });
@@ -1994,6 +1996,7 @@ function bindCustomToggle(selId, custId){
 bindCustomToggle("slotBet", "slotCustom");
 bindCustomToggle("rAmt", "rCustom");
 bindCustomToggle("bjBet", "bjCustom");
+bindCustomToggle("pkBet", "pkCustom");
 function confirmBigBet(amt){
   if ((UI.casWarn || "on") !== "on") return true;
   if (amt < 500) return true;
@@ -2299,7 +2302,7 @@ function handScore(cs){
     if(uniq.join()==="12,3,2,1,0"){straight=true;high=3;}
   }
   const cat=flush&&straight?8:grp[0][0]===4?7:(grp[0][0]===3&&grp[1]&&grp[1][0]===2)?6:flush?5:straight?4:grp[0][0]===3?3:(grp[0][0]===2&&grp[1]&&grp[1][0]===2)?2:grp[0][0]===2?1:0;
-  return [cat,...grp.map(g=>g[1]),high];
+  return straight?[cat,high]:[cat,...grp.map(g=>g[1]),high];
 }
 const cmp=(a,b)=>{for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y;}return 0;};
 const NAMES=["High card","Pair","Two pair","Three of a kind","Straight","Flush","Full house","Four of a kind","Straight flush"];
@@ -2336,9 +2339,10 @@ function botDiscard(cs){
 }
 document.getElementById("pkDeal").onclick=()=>{
   if(pk.on)return;
-  if(!take(50))return;
+  const bet=readBet("pkBet","pkCustom");
+  if(!bet||!confirmBigBet(bet)||!take(bet))return;
   const d=newDeck();
-  pk={on:true,you:d.splice(0,5),b0:d.splice(0,5),b1:d.splice(0,5),sel:new Set()};
+  pk={on:true,bet,you:d.splice(0,5),b0:d.splice(0,5),b1:d.splice(0,5),sel:new Set()};
   pkDraw(false);pkOut.textContent="Click cards to discard, then Draw.";
 };
 document.getElementById("pkYou").onclick=e=>{
@@ -2356,8 +2360,8 @@ document.getElementById("pkDraw").onclick=()=>{
   pk.sel=new Set();pk.on=false;pkDraw(true);
   const sY=handScore(pk.you),s0=handScore(pk.b0),s1=handScore(pk.b1);
   const best=[["You",sY],["Bot Rook",s0],["Bot Vex",s1]].sort((a,b)=>cmp(b[1],a[1]));
-  if(cmp(best[0][1],best[1][1])===0){give(50);pkOut.textContent=`Split pot — ${NAMES[sY[0]]} ties.`;return;}
-  if(best[0][0]==="You"){give(150);spawnWinConfetti();pkOut.textContent=`You win 150 — ${NAMES[sY[0]]}.`;}
+  if(cmp(best[0][1],best[1][1])===0&&cmp(sY,best[0][1])===0){give(pk.bet);pkOut.textContent=`Split pot — ${NAMES[sY[0]]} ties.`;return;}
+  if(best[0][0]==="You"){give(pk.bet*3);spawnWinConfetti();pkOut.textContent=`You win ${money(pk.bet*3)} — ${NAMES[sY[0]]}.`;}
   else pkOut.textContent=`${best[0][0]} wins with ${NAMES[best[0][1][0]]}. You had ${NAMES[sY[0]]}.`;
 };
 
@@ -2863,7 +2867,8 @@ const rules = (goal, steps, pays) =>
 const list = (title, items) => `<h4>${title}</h4><ul>${items.map(x => `<li>${x}</li>`).join("")}</ul>`;
 const RANK_ORDER = "Card order, low to high: 2, 3, 4, 5, 6, 7, 8, 9, 10, J (Jack), Q (Queen), K (King), A (Ace).";
 const HAND_LIST = `<h4>Hands, best to worst</h4><ol>${[
-  ["Straight flush", "five in a row, same suit: 5♥ 6♥ 7♥ 8♥ 9♥. 10 to Ace is the royal flush, the best of all"],
+  ["Royal flush", "10 J Q K A, all the same suit. The best hand there is"],
+  ["Straight flush", "five in a row, same suit: 5♥ 6♥ 7♥ 8♥ 9♥"],
   ["Four of a kind", "Q Q Q Q"],
   ["Full house", "three of one and two of another: 8 8 8 K K"],
   ["Flush", "five of the same suit, any order"],
@@ -2887,8 +2892,8 @@ const GAME_HELP = {
     ["Win: 2× your bet back", "Blackjack (21 with your first two cards): 2.5× back", "Tie: your bet is returned", "Over 21, or the dealer is higher: you lose your bet"]) +
     list("Card values", ["2 to 10 count as the number shown", "J (Jack), Q (Queen) and K (King) are face cards and count 10", "A (Ace) counts 11, or 1 if 11 would take you over 21", "Example: A + K = 21, a Blackjack. A + 6 is 17 or 7", "Suits don't matter"]) },
   poker: { title: "♠️ Poker (5-card draw)", html: rules("Make a better five-card hand than Bot Rook and Bot Vex.",
-    ["Press <b>Deal</b>. It costs 50 tokens.", "Click the cards you want to throw away; they show <b>DROP</b>. Click again to keep one.", "Press <b>Draw</b> to replace them and see who won."],
-    ["Win: 150 tokens", "Tie for best hand: 50 tokens back", "Lose: your 50 is gone"]) + CARD_HELP },
+    ["Pick a bet (10 to 1,000, or <b>Custom…</b>), then press <b>Deal</b>. Each bot bets the same.", "Click the cards you want to throw away; they show <b>DROP</b>. Click again to keep one.", "Press <b>Draw</b> to replace them and see who won."],
+    ["Win: 3× your bet back (the whole pot)", "Tie for best hand: your bet is returned", "Lose: your bet is gone"]) + CARD_HELP },
   hatch: { title: "🥚 Pet Hatcher", html: rules("Open eggs to collect pets. Rarer pets are much harder to get.",
     ["Each egg costs 50 tokens. Open 1, 7 or 11 at once.", "<b>Auto Hatch</b> keeps opening your chosen batch until you press it again or run out of tokens.", "Variants: Golden (1 in 25), Diamond (1 in 100), Rainbow (1 in 500).", "Mutations range from 1 in 50 to 1 in 5,000.", "Your collection and top 3 pets are in the <b>Records</b> tab."],
     ["Only a pet that is new for its variant pays", "10 to 30 tokens for the most common", "100, 1,000, 10,000 or 100,000 as the combined odds get rarer"]) },
