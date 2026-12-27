@@ -699,8 +699,10 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
       <b style="display:block;margin-top:12px">Special Titles</b>
       <div id="specTitles" class="title-grid"></div>
     </div>
+    <button class="act" id="setSave" type="button">💾 Save settings</button>
     <button class="act" id="setReset" type="button">Reset to default</button>
-    <p class="muted">Settings are saved in this browser only.</p>
+    <p class="muted" id="setSaveMsg" aria-live="polite" style="font-weight:600"></p>
+    <p class="muted">Press Save settings while logged in to keep them on your account.</p>
       <div class="saveTransferBox">
         <b style="display:block;font-size:12px">Transfer Save Between Local File &amp; Live Site</b>
         <p class="muted" style="margin:4px 0 8px">Export a save code or JSON file here, then paste/import it on another device or URL.</p>
@@ -3302,6 +3304,49 @@ if (acctShareLoginBtn && acctShareIn) {
     }
   };
 }
+
+/* ===== Settings saved on the account ===== */
+let settingsFor=null; // account whose saved settings are already loaded
+const acctUiKey=id=>"tsr_ui_"+id;
+function useSettings(saved){
+  UI=JSON.parse(JSON.stringify(saved));
+  if(UI.title&&![...PROG_TITLES,...SPEC_TITLES].some(t=>t.name===UI.title))delete UI.title;
+  applyUI();buildSettings();buildTitleSettings();
+  fillZones("");tzSel.value=theTZ();applyTitleToAcctBtn();tick();
+}
+async function cloudUser(){
+  if(!sb)return null;
+  const {data}=await sb.auth.getUser();
+  return data&&data.user&&CURRENT_USER&&data.user.id===CURRENT_USER.id?data.user:null;
+}
+async function loadAccountSettings(id){
+  let saved=null;
+  try{saved=(await cloudUser())?.user_metadata?.ui||null;}catch(e){}
+  if(!saved){try{saved=JSON.parse(localStorage.getItem(acctUiKey(id)));}catch(e){}}
+  if(saved&&typeof saved==="object"&&CURRENT_USER&&CURRENT_USER.id===id)useSettings(saved);
+}
+const _renderAcct=acctRender;
+acctRender=function(){
+  _renderAcct();
+  const id=CURRENT_USER?CURRENT_USER.id:null;
+  if(id===settingsFor)return;
+  settingsFor=id;
+  document.getElementById("setSaveMsg").textContent="";
+  if(id)setTimeout(()=>loadAccountSettings(id),0); // run outside the login callback
+};
+document.getElementById("setSave").onclick=async()=>{
+  const msg=document.getElementById("setSaveMsg");
+  if(!CURRENT_USER){msg.textContent="Log in first to save settings to your account.";return;}
+  const copy=JSON.parse(JSON.stringify(UI));
+  try{localStorage.setItem(acctUiKey(CURRENT_USER.id),JSON.stringify(copy));}catch(e){}
+  msg.textContent="Saving…";
+  try{
+    if(!(await cloudUser()))throw new Error("no cloud login");
+    const {error}=await sb.auth.updateUser({data:{ui:copy}});
+    if(error)throw error;
+    msg.textContent="Saved to your account.";
+  }catch(e){msg.textContent="Saved on this device only. Log in with your password to save it to your account.";}
+};
 
 applyGameVisibility("slots");
 initAuth();
