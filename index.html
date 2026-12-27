@@ -25,7 +25,7 @@ h3{font-size:13.5px;font-weight:600;margin:0 0 8px;display:flex;gap:6px;align-it
 nav{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:12px}
 .tb{padding:6px 13px;font-size:12.5px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--fg);cursor:pointer;font-family:inherit}
 .tb.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.pane.hide{display:none}
+.pane.hide,.game.hide{display:none}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .filters input,.filters select{padding:7px 9px;font-size:12px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--fg);font-family:inherit}
 #q{flex:1;min-width:180px}
@@ -366,6 +366,35 @@ body.bg-mut-void{background:radial-gradient(circle at 30% 25%,#a855f7 0%,#3b0764
 body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
 body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
 
+
+/* ===== extra animations (all off with "Animations off" or reduced motion) ===== */
+@keyframes axRise{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes axPop{0%{opacity:0;transform:scale(.4)}70%{transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes axDeal{from{opacity:0;transform:translate(60px,-40px) rotate(18deg) scale(.6)}to{opacity:1;transform:none}}
+@keyframes axReel{0%{transform:translateY(-14px) scale(1.08)}60%{transform:translateY(5px)}100%{transform:none}}
+@keyframes axFloat{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,-8px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-70px) scale(1)}}
+@keyframes axBanner{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-12deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}30%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(-50%,-80%) scale(.9)}}
+@keyframes axWiggle{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+@keyframes axBreathe{50%{transform:scale(1.06)}}
+.game:not(.hide),.pane:not(.hide) .card:not(.game){animation:axRise .45s ease-out backwards}
+.hatch-card{animation:axPop .4s ease-out backwards}
+.hatch-card:nth-child(2){animation-delay:.07s}.hatch-card:nth-child(3){animation-delay:.14s}.hatch-card:nth-child(4){animation-delay:.21s}.hatch-card:nth-child(5){animation-delay:.28s}.hatch-card:nth-child(n+6){animation-delay:.35s}
+.hatch-card.hatch-shake{animation:eggShake .6s ease-in-out infinite}
+.cf.ax-deal{animation:axDeal .38s ease-out backwards}
+.reel.ax-reel{animation:axReel .18s ease-out}
+.out.ax-pop,b.ax-pop{display:inline-block;animation:axPop .4s ease-out}
+#gameHelpModal:not([hidden]) .helpCard li{animation:axRise .35s ease-out backwards}
+#rows tr:nth-child(-n+14){animation:axRise .35s ease-out backwards}
+#rows tr:nth-child(2n){animation-delay:.06s}
+.tb:hover,.gb:hover{animation:axWiggle .35s ease-in-out}
+.act:not(:disabled):hover{animation:axBreathe .7s ease-in-out infinite}
+.act,.gb,.tb{transition:transform .1s}
+.act:not(:disabled):active,.gb:active,.tb:active{transform:scale(.92)}
+.ax-float{position:fixed;z-index:80;pointer-events:none;font-weight:800;font-size:24px;color:#14803c;text-shadow:0 2px 0 #fff,0 0 10px #fff;animation:axFloat 1.3s ease-out forwards}
+.ax-float.loss{color:#d0213f}
+.ax-banner{position:fixed;z-index:81;left:50%;top:40%;pointer-events:none;background:linear-gradient(120deg,#ffd21f,#ff9be6,#8fd3ff);color:#1f2560;border:5px solid #1f2560;border-radius:22px;padding:16px 34px;font-size:38px;font-weight:800;white-space:nowrap;box-shadow:0 8px 0 #1f2560;animation:axBanner 1.8s ease-in-out forwards}
+body.still .ax-float,body.still .ax-banner{display:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.ax-float,.ax-banner{display:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -429,6 +458,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         <select id="lbPet" aria-label="Leaderboard pet"></select>
         <select id="lbVar" aria-label="Variant"></select>
         <select id="lbMut" aria-label="Mutation"></select>
+        <select id="lbTag" aria-label="Event tag"></select>
         <input id="lbSerial" type="number" min="1" max="1000" step="1" required placeholder="Serial # (required)" aria-label="Serial number">
         <input id="lbWeek" type="number" min="1" step="1" placeholder="Week # (optional)" aria-label="Weekly leaderboard">
       </div>
@@ -795,7 +825,7 @@ const EVO={
   "Operating System Evo":["Operating System",3.25],"Operating System Evo 2":["Operating System",9.5],"Operating System OBLITERATED":["Operating System",22.5]
 };
 const evoTag=p=>EVO[p.name]?` <span class="badge b-evo">Evolved ${EVO[p.name][1]}x</span>`:"";
-const QUOTES={"Arch Angel":{"Rainbow|None":2750},"Snow-Capped Evergreen Colossus":{"Golden|Cursed":4200},"Wreath Warden":{"Diamond|None":1400},"Artificial Soul":{"Rainbow|None":1600},"Sand Sovereign":{"Rainbow|None":1350},"King Shroomie":{"Diamond|Cursed":1100},"Nevermore":{"Diamond|Cursed":52500},"Deadeye":{"Rainbow|None":700},"Capachula":{"Rainbow|None":2500},"Tuskbreaker":{"Golden|None":250,"Rainbow|Electric":2500},"Lucky Horseshoe":{"Diamond|None":7000}};
+const QUOTES={"Arch Angel":{"Rainbow|None":2750},"Snow-Capped Evergreen Colossus":{"Golden|Cursed":4200},"Wreath Warden":{"Diamond|None":1400},"Artificial Soul":{"Rainbow|None":1600},"Sand Sovereign":{"Rainbow|None":1350},"King Shroomie":{"Diamond|Cursed":1100},"Nevermore":{"Diamond|Cursed":52200},"Deadeye":{"Rainbow|None":700},"Capachula":{"Rainbow|None":2500},"Tuskbreaker":{"Golden|None":250,"Rainbow|Electric":2500},"Lucky Horseshoe":{"Diamond|None":7000}};
 const RAW=`Headless Horseman|Secret II|Halloween Egg|1 in 1,000|Event|18|107500|High|Stable|2|1|105K game.guide vs 110K VVX
 The Flying Dutchman|Secret II|Pirate event egg|unpublished|Event|16|102500|Low|Rising|2|0|110K vs 95K
 Bloodborne Ruler|Secret X|Pirate event|unpublished|Event|25|78750|Medium|Rising|2|0|90K vs 67.5K
@@ -812,7 +842,7 @@ Malevolent Treat|Secret III|Trick-or-treat houses|~1 in 100,000|Event|188|9750|M
 Hallow Lord|Secret III|Halloween boss reward|~1 in 5,000|Event|305|6500|Medium|Dropping|2|0|sources agree
 Phantom Mirror|Secret II|Fuse machine|dash|Event|238|4000|Medium|Stable|1|0|single source
 King of Hell|Secret III|Halloween egg pool|unknown|Event|522|3750|Medium|Dropping|1|0|hub quotes ~2000
-Nevermore|Secret III|Limited shop (cap 1000)|dash|Limited|1470|3550|Medium|Dropping|2|0|4.3K vs 2.8K; cap 1000 official
+Nevermore|Secret III|Limited shop (cap 1000)|dash|Limited|1470|2500|Medium|Dropping|2|0|your price (base)
 Blazing Soverign|Secret III|Event|unpublished|Event|45|3500|Medium|Stable|1|0|single source
 Enigma|Leaderboard|Leaderboard reward|dash|Leaderboard|313|3325|High|Stable|2|0|3.7K vs 2.5K-3.4K
 Falls Devourer|Secret X|Event|unpublished|Event|34|3000|Medium|Stable|1|0|single source
@@ -950,8 +980,9 @@ Sailor Buddy|Godly|Pirate Egg|1 in 25,000|Event|188754|10|Unrated|Stable|0|0|you
 Sand Of Time|Unknown|unknown|unknown|Unknown||980|Unrated|Stable|2|0|game.guide and axeetech both 980
 Candycorn Dragon|Unknown|unknown|unknown|Unknown||1900|Unrated|Stable|0|0|your estimate; not confirmed`;
 
-const VAR={Normal:1,Golden:3.5,Diamond:6.5,Rainbow:11,Shiny:1.5};
+const VAR={Normal:1,Golden:3.5,Diamond:6.5,Rainbow:11};
 const MUT={None:1,Shiny:1.5,Ghost:1.5,Haunted:1.5,Bloodmoon:1.75,Frost:2,Cursed:2,Aurora:3,Galaxy:3,Electric:4,Void:4};
+const TAG={Halloween:1,Limited:1,Christmas:1}; // second list: labels only, no value
 const DM={Low:2,"Very Low":1,Medium:3,High:4,"Very High":5,Unrated:3};
 const fmt=n=>n===null||n===undefined?"—":n.toLocaleString("en-US");
 const ceil=n=>{if(!Number.isFinite(n)||n<=0)return 1;const c=Math.ceil(n);if(!Number.isSafeInteger(c))throw new Error("unsafe "+n);return c;};
@@ -1043,7 +1074,9 @@ function addLine(side){
   Object.keys(VAR).forEach(k=>vs.append(new Option(k,k)));
   const ms=document.createElement("select");ms.className="mut";
   Object.keys(MUT).forEach(k=>ms.append(new Option(k,k)));
-  mid.append(vs,ms);
+  const ts=document.createElement("select");ts.className="tag";ts.setAttribute("aria-label","Event tag");
+  ts.append(new Option("No event",""));Object.keys(TAG).forEach(k=>ts.append(new Option(k,k)));ts.onchange=calc;
+  mid.append(vs,ms,ts);
   const out=document.createElement("div");out.className="lineVal";
   const wk=document.createElement("div");wk.className="wk";
   const num=(cls,label)=>{const n=document.createElement("input");n.type="number";n.min="1";n.step="1";n.className=cls;n.placeholder=label+" (optional)";n.setAttribute("aria-label",label);n.oninput=calc;wk.append(n);};
@@ -1112,9 +1145,10 @@ function evoOptions(l){
   es.hidden=es.options.length<2;
 }
 const existsMult=n=>n!==null&&n<=6?Math.round((1.65-n*.1)*100)/100:1;
-function price(p,v,m,weekIn,serialIn,estimate,signed,existsIn){
+function price(p,v,m,weekIn,serialIn,estimate,signed,existsIn,tagIn){
+  const tag=TAG[tagIn]?tagIn:"",tm=TAG[tag]||1;
   const base=V(p)??estimate??null;
-  const vm=v==="Shiny"?VAR.Normal*VAR.Shiny:VAR[v];
+  const vm=VAR[v]??1;
   const lb=WEEK_PETS.includes(p.name);
   const week=posInt(weekIn),n=posInt(serialIn),serial=n!==null&&n<=SERIAL_MAX?n:null;
   const wb=lb?weekBonus(week):0,sm=serialMult(serial),gm=signed?SIGNED_MULT:1;
@@ -1122,14 +1156,15 @@ function price(p,v,m,weekIn,serialIn,estimate,signed,existsIn){
     rm=Math.max(sm,em); // serial and exists don't stack
   const up=x=>ceil(Math.round(x*1e6)/1e6); // avoids 1400 x 1.55 rounding up to 2171
   const quote=(QUOTES[p.name]||{})[v+"|"+m];
-  return{p,v,m,lb,week,serial,wb,sm,signed:!!signed,quote,exists,em,total:quote!==undefined?up(quote*rm*gm):base===null?null:up(base*(1+wb)*vm*MUT[m]*rm*gm)};
+  const solo=p.name==="Nevermore"&&v+"|"+m==="Diamond|Cursed"; // 1 of 1: its price already includes that
+  return{p,v,m,lb,week,serial,wb,sm,signed:!!signed,quote,exists,em,tag,solo,total:quote!==undefined?up(quote*(solo?1:rm)*gm*tm):base===null?null:up(base*(1+wb)*vm*MUT[m]*rm*gm*tm)};
 }
 function readLine(l){
   if(l.dataset.type==="tokens"){
     const sel=l.querySelector(".tokSel");
     const raw=sel&&sel.value!=="custom"?sel.value:l.querySelector(".tokAmt").value;
     const amt=Math.max(0,Math.floor(Number(raw)||0));
-    return{isToken:true,p:{name:"Tokens",ex:null},v:"",m:"",lb:false,week:null,serial:null,wb:0,sm:1,exists:null,em:1,signed:false,signer:"",quote:undefined,total:amt,estimated:false};
+    return{isToken:true,p:{name:"Tokens",ex:null},v:"",m:"",lb:false,week:null,serial:null,wb:0,sm:1,tag:"",exists:null,em:1,signed:false,signer:"",quote:undefined,total:amt,estimated:false};
   }
   evoOptions(l);
   let p=D[+l.querySelector(".pet").value],estimate=null;
@@ -1137,23 +1172,24 @@ function readLine(l){
   if(form!==""){const from=p;p=D[+form];if(V(p)===null)estimate=ceil(V(from)*EVO[p.name][1]);}
   const lb=WEEK_PETS.includes(p.name);
   const r=price(p,l.querySelector(".var").value,l.querySelector(".mut").value,
-    lb?l.querySelector(".week").value:"",l.querySelector(".serial").value,estimate,l.querySelector(".signed").checked,l.querySelector(".exists").value);
+    lb?l.querySelector(".week").value:"",l.querySelector(".serial").value,estimate,l.querySelector(".signed").checked,l.querySelector(".exists").value,l.querySelector(".tag").value);
   r.signer=r.signed?l.querySelector(".signer").value.trim():"";
   r.estimated=estimate!==null&&r.quote===undefined;
   return r;
 }
 function lbCalc(){
   const el=id=>document.getElementById(id);
-  const r=price(D[+el("lbPet").value],el("lbVar").value,el("lbMut").value,el("lbWeek").value,el("lbSerial").value);
+  const r=price(D[+el("lbPet").value],el("lbVar").value,el("lbMut").value,el("lbWeek").value,el("lbSerial").value,undefined,false,"",el("lbTag").value);
   el("lbOut").textContent=r.serial===null?"Enter the serial number to see a price.":
-    `${r.p.name} #${r.serial} · ${r.v} · ${r.m}${r.week===null?"":` · Week ${r.week}${r.lb?` (+${+(r.wb*100).toFixed(0)}%)`:""}`}${r.sm>1?` · serial ${r.sm}x`:""} → ${fmt(r.total)} tokens · ${r.p.ex===null?"exist unknown":fmt(r.p.ex)+" exist"}`;
+    `${r.p.name} #${r.serial} · ${r.v} · ${r.m}${r.tag?" · "+r.tag:""}${r.week===null?"":` · Week ${r.week}${r.lb?` (+${+(r.wb*100).toFixed(0)}%)`:""}`}${r.solo?" · 1 of 1":r.sm>1?` · serial ${r.sm}x`:""} → ${fmt(r.total)} tokens · ${r.p.ex===null?"exist unknown":fmt(r.p.ex)+" exist"}`;
 }
 function lbInit(){
   const el=id=>document.getElementById(id);
   D.filter(p=>p.tier==="Leaderboard").forEach(p=>el("lbPet").append(new Option(p.name,String(p.i))));
   ["Normal","Golden","Diamond","Rainbow"].forEach(k=>el("lbVar").append(new Option(k==="Normal"?"Base":k,k)));
   Object.keys(MUT).forEach(k=>el("lbMut").append(new Option(k==="None"?"No mutation":k,k)));
-  ["lbPet","lbVar","lbMut","lbSerial","lbWeek"].forEach(id=>el(id).addEventListener("input",lbCalc));
+  el("lbTag").append(new Option("No event",""));Object.keys(TAG).forEach(k=>el("lbTag").append(new Option(k,k)));
+  ["lbPet","lbVar","lbMut","lbTag","lbSerial","lbWeek"].forEach(id=>el(id).addEventListener("input",lbCalc));
   lbTable();lbCalc();
 }
 function lbTable(){
@@ -1171,9 +1207,10 @@ function calc(){
     l.querySelector(".exists").placeholder=r.p.ex===null?"Exists count (optional)":`Exists: ${fmt(r.p.ex)} (in price already)`;
     const wk=r.week===null?"":` · Week ${r.week} (+${+(r.wb*100).toFixed(1)}%)`;
     const typed=Number(l.querySelector(".serial").value);
-    const sn=(r.serial===null?(typed>SERIAL_MAX?" · serial must be 1–1000":""):` · Serial/Rank #${r.serial}${r.sm>1?` (${r.sm}x)`:""}`)+(r.em>1?` · ${r.exists} exist (${r.em}x)`:"")+(r.em>1&&r.sm>1?" · only the higher of serial and exists counts":"")+(r.signed?` · Signed${r.signer?" by "+r.signer:""} (1.55x)`:"");
+    if(r.solo)l.querySelector(".exists").placeholder="1 of 1 (in price already)";
+    const sn=r.solo?" · 1 of 1"+(r.signed?` · Signed${r.signer?" by "+r.signer:""} (1.55x)`:""):(r.serial===null?(typed>SERIAL_MAX?" · serial must be 1–1000":""):` · Serial/Rank #${r.serial}${r.sm>1?` (${r.sm}x)`:""}`)+(r.tag?` · ${r.tag}`:"")+(r.em>1?` · ${r.exists} exist (${r.em}x)`:"")+(r.em>1&&r.sm>1?" · only the higher of serial and exists counts":"")+(r.signed?` · Signed${r.signer?" by "+r.signer:""} (1.55x)`:"");
     const rangeNote=(r.p.name==="Lucky Horseshoe"&&r.v==="Diamond"&&r.m==="None")?" (6,000–8,000 range)":"";
-    l.querySelector(".lineVal").textContent=`${r.p.name} · ${r.v} · ${r.m}${wk}${sn} → ${r.total===null?"no value yet":fmt(r.total)+" tokens"}${r.quote===undefined?"":` (your price${rangeNote}, ${+(r.quote/V(r.p)).toFixed(1)}× base)`}${EVO[r.p.name]?` · evolved ${EVO[r.p.name][1]}x`:""}${r.estimated?" (estimate from power)":""}${(r.p.note||"").includes("not confirmed")?" (estimated, not confirmed)":""} ${r.em>1?"":` · ${r.exists===null?"exist unknown":fmt(r.exists)+" exist"}`}`;
+    l.querySelector(".lineVal").textContent=`${r.p.name} · ${r.v} · ${r.m}${wk}${sn} → ${r.total===null?"no value yet":fmt(r.total)+" tokens"}${r.quote===undefined?"":` (your price${rangeNote}, ${+(r.quote/V(r.p)).toFixed(1)}× base)`}${EVO[r.p.name]?` · evolved ${EVO[r.p.name][1]}x`:""}${r.estimated?" (estimate from power)":""}${(r.p.note||"").includes("not confirmed")?" (estimated, not confirmed)":""} ${r.em>1||r.solo?"":` · ${r.exists===null?"exist unknown":fmt(r.exists)+" exist"}`}`;
   });
   let a=0,b=0;const thinList=[];
   document.querySelectorAll("#sideA .line").forEach(l=>{const r=readLine(l);a+=r.total??0;if(thin(r.p))thinList.push(r.p);});
@@ -2370,7 +2407,7 @@ document.getElementById("pkDeal").onclick=()=>{
   const bet=readBet("pkBet","pkCustom");
   if(!bet||!confirmBigBet(bet)||!take(bet))return;
   const d=newDeck();
-  pk={on:true,bet,you:d.splice(0,5),b0:d.splice(0,5),b1:d.splice(0,5),sel:new Set()};
+  pk={on:true,bet,you:d.splice(0,5),b0:d.splice(0,5),b1:d.splice(0,5),deck:d,sel:new Set()};
   pkDraw(false);pkOut.textContent="Click cards to discard, then Draw.";
 };
 document.getElementById("pkYou").onclick=e=>{
@@ -2381,7 +2418,7 @@ document.getElementById("pkYou").onclick=e=>{
 };
 document.getElementById("pkDraw").onclick=()=>{
   if(!pk.on)return;
-  const d=newDeck();
+  const d=pk.deck;
   pk.sel.forEach(i=>pk.you[i]=d.pop());
   botDiscard(pk.b0).forEach(i=>pk.b0[i]=d.pop());
   botDiscard(pk.b1).forEach(i=>pk.b1[i]=d.pop());
@@ -2531,6 +2568,7 @@ document.getElementById("wflSaveRec").onclick = () => {
     const parts = [r.p.name];
     if (r.v && r.v !== "Normal") parts.push(r.v);
     if (r.m && r.m !== "None") parts.push(r.m);
+    if (r.tag) parts.push(r.tag);
     if (r.serial) parts.push("#" + r.serial);
     if (r.signed) parts.push(r.signer ? "signed by " + r.signer : "signed");
     return parts.join(" ");
@@ -3598,6 +3636,49 @@ document.getElementById("setSave").onclick=async()=>{
 applyGameVisibility("slots");
 initAuth();
 tick();
+</script>
+<script>
+/* animation triggers: they only watch the page, never touch game logic */
+(() => {
+  const moving = () => !document.body.classList.contains("still") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const watch = (el, fn) => el && new MutationObserver(fn).observe(el, { childList: true, characterData: true, subtree: true });
+  const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const pop = (cls, text, ms, x, y) => {
+    const d = document.createElement("div");
+    d.className = cls; d.textContent = text; d.setAttribute("aria-hidden", "true");
+    if (x !== undefined) { d.style.left = x + "px"; d.style.top = y + "px"; }
+    document.body.append(d); setTimeout(() => d.remove(), ms);
+  };
+  ["pkYou","bk0","bk1","pHand","dHand","heYou","heBoard"].forEach(id => {
+    const box = document.getElementById(id);
+    let seen = [];
+    watch(box, () => {
+      const cards = [...box.querySelectorAll(".cf")];
+      const now = cards.map(c => c.textContent.replace("DROP", ""));
+      let n = 0;
+      cards.forEach((c, i) => { if (moving() && now[i] !== seen[i]) { c.classList.add("ax-deal"); c.style.animationDelay = (n++ * .09) + "s"; } });
+      seen = now;
+    });
+  });
+  document.querySelectorAll(".reel").forEach(r => watch(r, () => replay(r, "ax-reel")));
+  document.querySelectorAll("#slotOut,#rOut,#bjOut,#pkOut,#heOut,#hatchOut").forEach(o => watch(o, () => {
+    if (!o.textContent) return;
+    replay(o, "ax-pop");
+    if (moving() && /\bWIN\b|You win/.test(o.textContent)) pop("ax-banner", "🎉 YOU WIN! 🎉", 1800);
+  }));
+  const bal = document.getElementById("casBal");
+  let last = null;
+  watch(bal, () => {
+    const now = Number(bal.textContent.replace(/[^0-9.-]/g, ""));
+    const ok = /\d/.test(bal.textContent);
+    if (ok && last !== null && now !== last && moving() && bal.offsetParent) {
+      const r = bal.getBoundingClientRect();
+      pop("ax-float" + (now < last ? " loss" : ""), (now > last ? "+" : "−") + Math.abs(now - last).toLocaleString("en-US"), 1300, r.left + r.width / 2, Math.max(60, r.top));
+      replay(bal, "ax-pop");
+    }
+    last = ok ? now : null;
+  });
+})();
 </script>
 </body>
 </html>
