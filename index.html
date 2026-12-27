@@ -710,6 +710,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
           <button class="act" id="expSaveCodeBtn" type="button">Export Save Code</button>
           <button class="act" id="dlSaveJsonBtn" type="button">Download .json</button>
           <button class="act" id="impSaveCodeBtn" type="button">Import Save Code</button>
+          <button class="act" id="redeemCodeBtn" type="button">Redeem Code</button>
         </div>
         <textarea id="saveTransferArea" placeholder="Paste an exported save code or JSON save here, then click Import Save Code..."></textarea>
         <p class="muted" id="saveTransferMsg"></p>
@@ -2778,10 +2779,12 @@ document.getElementById("hAuto").onclick = () => {
 CAS_LOOK.push(["hatchSpeed","Hatch Speed",[["slow","Slow hatch"],["fast","Fast hatch"]]]);
 
 function isProgUnlocked(item){
+  if(UI.allTitlesUnlocked) return true;
   const gained = PROFILE ? Number(PROFILE.lifetime_gained || 0) : 0;
   return gained >= item.tokens;
 }
 function isSpecUnlocked(item){
+  if(UI.allTitlesUnlocked) return true;
   const h = loadHatch();
   const n = Object.keys(h.found).length;
   if(item.need) return n >= item.need;
@@ -3251,6 +3254,69 @@ if (impSaveBtn && saveArea) {
       if (saveMsg) saveMsg.textContent = "Imported save successfully! Progress, balance, records, and settings updated.";
     } catch (e) {
       if (saveMsg) saveMsg.textContent = "Could not import save: paste a valid exported save code or JSON file content.";
+    }
+  };
+}
+
+const redeemCodeBtn = document.getElementById("redeemCodeBtn");
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+if (redeemCodeBtn) {
+  redeemCodeBtn.onclick = async () => {
+    const raw = window.prompt("Enter redeem code:");
+    if (raw === null) return;
+    const code = raw.trim().toUpperCase();
+    if (!code) {
+      if (saveMsg) saveMsg.textContent = "Please enter a redeem code.";
+      return;
+    }
+    const h = await sha256Hex(code);
+    const usedKey = CURRENT_USER ? "tsr_redeem_" + CURRENT_USER.id : "tsr_redeem_guest";
+    let used = {};
+    try { used = JSON.parse(localStorage.getItem(usedKey)) || {}; } catch (e) {}
+
+    const H_INF = "2bf6604eabd1f09766a71bda0e788192cd1c1e8d90398215a871fdd6cdd3c8aa";
+    const H_TITLES = "c82432e3d25b1dc44e71ddf2c4685f031204d1e04801f762968a6ff0247162c9";
+    const H_ONCE = "abdb3211d5ae5106f49ad3f0a4eedbf489e69e8b81485c4ee7237883caabf4d3";
+
+    if (h === H_INF) {
+      if (!PROFILE) {
+        if (saveMsg) saveMsg.textContent = "Log in first to redeem tokens.";
+        return;
+      }
+      give(115000, false);
+      if (typeof spawnWinConfetti === "function") spawnWinConfetti();
+      if (saveMsg) saveMsg.textContent = "Code redeemed! +115,000 tokens added.";
+    } else if (h === H_TITLES) {
+      if (used[H_TITLES]) {
+        if (saveMsg) saveMsg.textContent = "You already redeemed this code.";
+        return;
+      }
+      used[H_TITLES] = true;
+      try { localStorage.setItem(usedKey, JSON.stringify(used)); } catch (e) {}
+      UI.allTitlesUnlocked = true;
+      applyUI();
+      if (typeof buildTitleSettings === "function") buildTitleSettings();
+      if (typeof spawnWinConfetti === "function") spawnWinConfetti();
+      if (saveMsg) saveMsg.textContent = "Code redeemed! All titles are now unlocked.";
+    } else if (h === H_ONCE) {
+      if (!PROFILE) {
+        if (saveMsg) saveMsg.textContent = "Log in first to redeem tokens.";
+        return;
+      }
+      if (used[H_ONCE]) {
+        if (saveMsg) saveMsg.textContent = "You already redeemed this code.";
+        return;
+      }
+      used[H_ONCE] = true;
+      try { localStorage.setItem(usedKey, JSON.stringify(used)); } catch (e) {}
+      give(10000, false);
+      if (typeof spawnWinConfetti === "function") spawnWinConfetti();
+      if (saveMsg) saveMsg.textContent = "Code redeemed! +10,000 tokens added.";
+    } else {
+      if (saveMsg) saveMsg.textContent = "Invalid redeem code.";
     }
   };
 }
