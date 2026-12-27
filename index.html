@@ -412,8 +412,8 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
     </table></div>
   </section>
   <section id="p-calc" class="pane hide">
-    <p class="muted">Multipliers apply multiplicatively, then each line rounds up. Unpriced pets are excluded from the picker.</p>
-    <p class="muted">Time Keeper and Riftshard week bonus: Week 1 +50%, Week 2 +30%, Week 3 +25%, then 25% × (current week − week) ÷ (current week − 3), down to 0% on the current week. Serial numbers go from 1 to 1,000: #1 is 1.55x, #2 is 1.2x, #3 and 67, 69, 100, 420, 911 are 1.1x. Signed pets are 1.55x.</p>
+    <p class="muted">Multipliers apply multiplicatively, then each line rounds up. Every pet in the index is listed. Pets marked "no value yet" can be added, but the trade can't be judged until they have a price.</p>
+    <p class="muted">Time Keeper and Riftshard week bonus: Week 1 +50%, Week 2 +30%, Week 3 +25%, then 25% × (current week − week) ÷ (current week − 3), down to 0% on the current week. Serial numbers go from 1 to 1,000: #1 is 1.55x, #2 is 1.2x, #3 and 67, 69, 100, 420, 911 are 1.1x. Signed pets are 1.55x. An exists count you type in: 1 is 1.55x, 2 is 1.45x, 3 is 1.35x, 4 is 1.25x, 5 is 1.15x, 6 is 1.05x, 7 or more is 1x. Serial and exists don't stack; the higher one counts.</p>
     <div class="grid2">
       <div class="side"><h3>You give</h3><div id="sideA"></div><div class="tot" id="totA"></div><div style="display:flex;gap:6px;margin-top:8px"><button class="add" style="margin-top:0" data-side="A">+ add pet</button><button class="add" style="margin-top:0" data-tok="A">+ add tokens</button></div></div>
       <div class="side"><h3>You get</h3><div id="sideB"></div><div class="tot" id="totB"></div><div style="display:flex;gap:6px;margin-top:8px"><button class="add" style="margin-top:0" data-side="B">+ add pet</button><button class="add" style="margin-top:0" data-tok="B">+ add tokens</button></div></div>
@@ -795,7 +795,7 @@ const EVO={
   "Operating System Evo":["Operating System",3.25],"Operating System Evo 2":["Operating System",9.5],"Operating System OBLITERATED":["Operating System",22.5]
 };
 const evoTag=p=>EVO[p.name]?` <span class="badge b-evo">Evolved ${EVO[p.name][1]}x</span>`:"";
-const QUOTES={"Wreath Warden":{"Diamond|None":1400},"Artificial Soul":{"Rainbow|None":1600},"Sand Sovereign":{"Rainbow|None":1350},"King Shroomie":{"Diamond|Cursed":1100},"Nevermore":{"Diamond|Cursed":52500},"Deadeye":{"Rainbow|None":700},"Capachula":{"Rainbow|None":2500},"Tuskbreaker":{"Golden|None":250,"Rainbow|Electric":2500},"Lucky Horseshoe":{"Diamond|None":7000}};
+const QUOTES={"Arch Angel":{"Rainbow|None":2750},"Snow-Capped Evergreen Colossus":{"Golden|Cursed":4200},"Wreath Warden":{"Diamond|None":1400},"Artificial Soul":{"Rainbow|None":1600},"Sand Sovereign":{"Rainbow|None":1350},"King Shroomie":{"Diamond|Cursed":1100},"Nevermore":{"Diamond|Cursed":52500},"Deadeye":{"Rainbow|None":700},"Capachula":{"Rainbow|None":2500},"Tuskbreaker":{"Golden|None":250,"Rainbow|Electric":2500},"Lucky Horseshoe":{"Diamond|None":7000}};
 const RAW=`Headless Horseman|Secret II|Halloween Egg|1 in 1,000|Event|18|107500|High|Stable|2|1|105K game.guide vs 110K VVX
 The Flying Dutchman|Secret II|Pirate event egg|unpublished|Event|16|102500|Low|Rising|2|0|110K vs 95K
 Bloodborne Ruler|Secret X|Pirate event|unpublished|Event|25|78750|Medium|Rising|2|0|90K vs 67.5K
@@ -837,7 +837,7 @@ First Light|Secret II|Halloween egg pool|unknown|Event|5056|245|Low|Dropping|1|0
 Reanimation|Secret II|Halloween egg pool|unknown|Event|12029|165|Medium|Dropping|1|0|single source
 Angelus|Secret III|Heaven egg|1 in 10,000,000|Active|14763|160|Medium|Dropping|1|1|1 in 10M hub only
 Dead Man's Hand|Secret III|Event|unpublished|Event|34|160|Medium|Stable|1|0|34 exist at top-40 price
-Arch Angel|Secret III|Heaven egg|1 in 5,000,000|Active|28942|155|Medium|Dropping|1|1|1 in 5M hub only
+Arch Angel|Secret III|Heaven egg|1 in 5,000,000|Active|28942|175|Medium|Dropping|1|1|your price (base)
 Carrot Cakecorn|Secret III|Event|unpublished|Event|5518|150|Medium|Stable|1|0|single source
 Celestial Compass|Secret III|Christmas event|unknown|Event|1307|150|Medium|Rising|1|0|brand new
 Frost Behemoth|Secret III|Christmas event|unknown|Event|7641|150|Medium|Rising|1|0|brand new
@@ -889,17 +889,17 @@ Royal Crown|Secret I|Royal Egg|unknown|Active|14024|25|Very Low|Stable|1|0|singl
 Operating System Evo|Secret II|Steampunk machine|unknown|Event|39938|15|Low|Rising|1|0|single source
 Operating System|Secret I|Steampunk machine|unknown|Event|154898|5|Very Low|Dropping|2|0|both sources agree
 Blizzard Beast|Secret X|Christmas event|unknown|Event|21||Unrated|Hyped|0|0|zero quotes
-Party Kitty|Release|Release reward|dash|Limited|1288||Medium|Stable|0|0|no quote
+Party Kitty|Release|Release reward|dash|Limited|1288|310|Medium|Stable|1|0|game.guide 310
 Jackpot|Secret X|Event|unknown|Event|4||Unrated|Hyped|0|0|4 copies no quote
 Witch Beast|Secret I|Fusion (inactive)|unknown|Unobtainable|3||Low|Stable|0|0|fusion inactive
 Black Holly Guardian|Secret III|Christmas event|unknown|Event|3||Unrated|Hyped|0|0|3 copies no quote
 Glitch Cat|Secret X|Event|unknown|Event|2||Unrated|Hyped|0|0|2 copies no quote
 Blood Holly Guardian|Secret III|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|1 copy globally
 Origin Fossil|Secret III|Unknown|unknown|Unknown|||Unrated|Stable|0|1|acquisition unconfirmed
-Nutcracker King|Secret X|Christmas event|unknown|Event|2|35000|Unrated|Hyped|0|0|user est 30K-40K; 1.5T base; Demand.gg N/A
+Nutcracker King|Secret X|Christmas event|unknown|Event|2|40000|Unrated|Hyped|0|0|your price (base)
 Holly Guardian|Secret III|Christmas event|unknown|Event||7500|Medium|Hyped|0|0|user est 7K-8K; base
 White Holly Guardian Evo|Secret III|Christmas event|unknown|Event||9500|Medium|Hyped|0|0|user est 9K-10K; 1.6x evolved power
-Sour Peppermint Wyrm|Secret III|Christmas event|unknown|Event|1|7000|Unrated|Hyped|0|0|user est 6.5K-7.5K; 1.6x evolved; 3.84T base; Demand.gg N/A
+Sour Peppermint Wyrm|Secret III|Christmas event|unknown|Event|1|7000|Unrated|Hyped|0|0|your price (base)
 Secret Peppermint Wyrm|Secret III|Christmas event|unknown|Event|14|7000|Unrated|Hyped|0|0|user est 7000; 2.5x power; 14 exist tracked
 Sweet Peppermint Wyrm|Secret III|Christmas event|unknown|Event|52|3250|Unrated|Hyped|0|0|user est 3K-3.5K; 1.25x evolved power; Demand.gg N/A
 Eternal Egg|Leaderboard|Leaderboard reward|dash|Leaderboard|280|4000|Medium|Stable|2|0|user est 4K; Demand.gg 5.5K / VVX 6.5K
@@ -909,10 +909,10 @@ Crimson Manta|Secret I|Ice fishing|unknown|Event||100|Unrated|Stable|0|0|user es
 Capachula|Secret II|unknown|unknown|Event||84|Unrated|Hyped|0|0|base worked out from your Rainbow quote (2500 / 30)
 Absolute Zero|Secret II|Bauble Egg|1 in 5,000,000|Event||250|Unrated|Stable|0|0|user est 250 (base)
 Meltdown Absolute Zero (Evolved)|Secret II|unknown|unknown|Event||1800|Unrated|Stable|0|0|user est 1.8K; 1.6x evolved power
-Overcharged Evergreen Colossus|Secret II|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|1-of-1 Cursed; 1.6x evolved; 44T output; Demand.gg N/A
-Snow-Capped Evergreen Colossus|Secret II|Christmas event|unknown|Event|||Unrated|Hyped|0|0|user est ~1.25x power; value TBD/O/C; Demand.gg N/A
+Overcharged Evergreen Colossus|Secret II|Christmas event|unknown|Event|1|850|Unrated|Hyped|0|0|your price (base)
+Snow-Capped Evergreen Colossus|Secret II|Christmas event|unknown|Event||600|Unrated|Hyped|0|0|base worked out from your Golden Cursed quote (4200 / 7)
 Sunken Santa|Secret X|Fishing|unknown|Event||7500|Unrated|Hyped|0|0|user est 7500; 1.5T base
-Secret Holly Guardian|Secret III|Christmas event|unknown|Event|1|7000|Unrated|Hyped|0|0|user est 7000; 1 copy tracked
+Secret Holly Guardian|Secret III|Christmas event|unknown|Event|1|7500|Unrated|Hyped|0|0|your price (base)
 Northern Star|Secret I|Elf Egg|1 in 1,000,000|Event|49|90|Unrated|Stable|0|0|user est 90
 Supernova Northern Star|Secret I|Christmas event|unknown|Event|0|140|Unrated|Stable|0|0|user est 140; 1.3x evolved power from Northern Star
 Awakened Wreath Warden|Secret I|Christmas event|unknown|Event|||Unrated|Hyped|0|0|evolved Wreath Warden
@@ -925,7 +925,7 @@ Secret Krampus|Secret X|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christ
 Holo Koi|Secret III|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Peppermint Wyrm|Secret III|Elf Egg|1 in 10,000,000|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Silent Night|Secret III|Sleigh Egg|1 in 50,000,000|Event|24||Unrated|Hyped|0|0|Christmas 2026; no value yet
-Evergreen Colossus|Secret II|Elf Egg|1 in 5,000,000|Event|192||Unrated|Hyped|0|0|Christmas 2026; no value yet
+Evergreen Colossus|Secret II|Elf Egg|1 in 5,000,000|Event|192|200|Unrated|Hyped|0|0|your price (base)
 Gingerbread Soul Hunter|Secret II|Gingerbread Egg (399 Robux)|1 in 100|Active|51||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Jolly Jack|Secret II|Sleigh Egg|1 in 5,000,000|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Frost Sentinel|Secret II|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
@@ -946,7 +946,9 @@ Stardust Shard|Godly|Heaven Egg|1 in 25,000|Active|708384|30|Unrated|Stable|0|0|
 Forge Flare|Godly|Steampunk Egg|1 in 25,000|Event|375009|10|Unrated|Stable|0|0|random placeholder, not a market price
 Long Horn|Godly|Wild West Egg|1 in 25,000|Active|483897|20|Unrated|Stable|0|0|your price
 Monarch Butterfly|Godly|Permafrost Egg|1 in 25,000|Active|280621|20|Unrated|Stable|0|0|your price
-Sailor Buddy|Godly|Pirate Egg|1 in 25,000|Event|188754|10|Unrated|Stable|0|0|your price`;
+Sailor Buddy|Godly|Pirate Egg|1 in 25,000|Event|188754|10|Unrated|Stable|0|0|your price
+Sand Of Time|Unknown|unknown|unknown|Unknown||980|Unrated|Stable|2|0|game.guide and axeetech both 980
+Candycorn Dragon|Unknown|unknown|unknown|Unknown||1900|Unrated|Stable|0|0|your estimate; not confirmed`;
 
 const VAR={Normal:1,Golden:3.5,Diamond:6.5,Rainbow:11,Shiny:1.5};
 const MUT={None:1,Shiny:1.5,Ghost:1.5,Haunted:1.5,Bloodmoon:1.75,Frost:2,Cursed:2,Aurora:3,Galaxy:3,Electric:4,Void:4};
@@ -958,7 +960,8 @@ const KEY="tsr_v1";
 let S={val:{},log:[],stamp:null,run:0};
 try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
-const V=p=>S.val[p.i]!==undefined?S.val[p.i]:p.val;
+const pinned=p=>/^(your |base worked out|worked out)/.test(p.note);
+const V=p=>!pinned(p)&&S.val[p.i]!==undefined?S.val[p.i]:p.val;
 const thin=p=>p.ex!==null&&p.ex<5;
 function badge(p){
   if(p.disp)return '<span class="badge b-disputed">Disputed Odds</span>';
@@ -996,7 +999,7 @@ function render(){
   });
   document.getElementById("count").textContent=rows.length+" of "+D.length+" entries";
   document.getElementById("rows").innerHTML=rows.map(p=>{const v=V(p);return `<tr>
-    <td><span class="nm">${p.name}</span> ${badge(p)}${evoTag(p)}${thin(p)?' <span class="badge b-low">thin</span>':''}</td>
+    <td><span class="nm">${p.name}</span> ${badge(p)}${evoTag(p)}${p.note.includes("not confirmed")?' <span class="badge b-disputed">Not confirmed</span>':""}${thin(p)?' <span class="badge b-low">thin</span>':''}</td>
     <td><span class="tier t-${p.tier.toLowerCase().replace(/ /g,"-")}">${p.tier}</span></td>
     <td class="muted">${p.src}</td>
     <td class="muted">${p.disp?'<span style="color:var(--amber)">'+p.odds+' ⚠</span>':p.odds}</td>
@@ -1031,7 +1034,7 @@ function addLine(side){
   const top=document.createElement("div");top.className="lineTop";
   const sel=document.createElement("select");sel.className="pet";
   const az=n=>n.replace(/^30M /,""); // "30M Cursed Gift" files under C
-  priced().sort((a,b)=>az(a.name).localeCompare(az(b.name))).forEach(p=>sel.append(new Option(p.name,String(p.i))));
+  [...D].sort((a,b)=>az(a.name).localeCompare(az(b.name))).forEach(p=>sel.append(new Option(V(p)===null?p.name+" (no value yet)":p.name,String(p.i))));
   const rm=document.createElement("button");rm.className="rm";rm.textContent="×";
   rm.onclick=()=>{div.remove();calc();};
   top.append(sel,rm);
@@ -1053,9 +1056,12 @@ function addLine(side){
   const who=document.createElement("input");who.type="text";who.className="signer";who.maxLength=30;who.placeholder="Who signed it? (optional)";who.setAttribute("aria-label","Who signed it");who.hidden=true;
   sgBox.onchange=()=>{who.hidden=!sgBox.checked;calc();};who.oninput=calc;
   sg.append(sgLab,who);
+  const exRow=document.createElement("div");exRow.className="wk";
+  const exIn=document.createElement("input");exIn.type="number";exIn.min="1";exIn.step="1";exIn.className="exists";exIn.setAttribute("aria-label","Exists count");exIn.oninput=calc;exRow.append(exIn);
   const es=document.createElement("select");es.className="evo";es.setAttribute("aria-label","Evolved form");
-  div.append(top,mid,es,wk,sg,out);box.append(div);
+  div.append(top,mid,es,wk,exRow,sg,out);box.append(div);
   [sel,vs,ms,es].forEach(s=>s.onchange=calc);
+  [sel,es].forEach(x=>x.onchange=()=>{exIn.value="";calc();}); // a typed count belongs to one pet
   calc();
 }
 function addTokenLine(side){
@@ -1105,22 +1111,25 @@ function evoOptions(l){
   D.filter(f=>EVO[f.name]&&EVO[f.name][0]===p.name).forEach(f=>es.append(new Option(`Evolved: ${f.name} (${EVO[f.name][1]}x)`,String(f.i))));
   es.hidden=es.options.length<2;
 }
-function price(p,v,m,weekIn,serialIn,estimate,signed){
+const existsMult=n=>n!==null&&n<=6?Math.round((1.65-n*.1)*100)/100:1;
+function price(p,v,m,weekIn,serialIn,estimate,signed,existsIn){
   const base=V(p)??estimate??null;
   const vm=v==="Shiny"?VAR.Normal*VAR.Shiny:VAR[v];
   const lb=WEEK_PETS.includes(p.name);
   const week=posInt(weekIn),n=posInt(serialIn),serial=n!==null&&n<=SERIAL_MAX?n:null;
   const wb=lb?weekBonus(week):0,sm=serialMult(serial),gm=signed?SIGNED_MULT:1;
+  const typedEx=posInt(existsIn),exists=typedEx??posInt(p.ex),em=existsMult(typedEx), // listed prices already allow for rarity
+    rm=Math.max(sm,em); // serial and exists don't stack
   const up=x=>ceil(Math.round(x*1e6)/1e6); // avoids 1400 x 1.55 rounding up to 2171
   const quote=(QUOTES[p.name]||{})[v+"|"+m];
-  return{p,v,m,lb,week,serial,wb,sm,signed:!!signed,quote,total:quote!==undefined?up(quote*sm*gm):base===null?null:up(base*(1+wb)*vm*MUT[m]*sm*gm)};
+  return{p,v,m,lb,week,serial,wb,sm,signed:!!signed,quote,exists,em,total:quote!==undefined?up(quote*rm*gm):base===null?null:up(base*(1+wb)*vm*MUT[m]*rm*gm)};
 }
 function readLine(l){
   if(l.dataset.type==="tokens"){
     const sel=l.querySelector(".tokSel");
     const raw=sel&&sel.value!=="custom"?sel.value:l.querySelector(".tokAmt").value;
     const amt=Math.max(0,Math.floor(Number(raw)||0));
-    return{isToken:true,p:{name:"Tokens",ex:null},v:"",m:"",lb:false,week:null,serial:null,wb:0,sm:1,signed:false,signer:"",quote:undefined,total:amt,estimated:false};
+    return{isToken:true,p:{name:"Tokens",ex:null},v:"",m:"",lb:false,week:null,serial:null,wb:0,sm:1,exists:null,em:1,signed:false,signer:"",quote:undefined,total:amt,estimated:false};
   }
   evoOptions(l);
   let p=D[+l.querySelector(".pet").value],estimate=null;
@@ -1128,7 +1137,7 @@ function readLine(l){
   if(form!==""){const from=p;p=D[+form];if(V(p)===null)estimate=ceil(V(from)*EVO[p.name][1]);}
   const lb=WEEK_PETS.includes(p.name);
   const r=price(p,l.querySelector(".var").value,l.querySelector(".mut").value,
-    lb?l.querySelector(".week").value:"",l.querySelector(".serial").value,estimate,l.querySelector(".signed").checked);
+    lb?l.querySelector(".week").value:"",l.querySelector(".serial").value,estimate,l.querySelector(".signed").checked,l.querySelector(".exists").value);
   r.signer=r.signed?l.querySelector(".signer").value.trim():"";
   r.estimated=estimate!==null&&r.quote===undefined;
   return r;
@@ -1159,11 +1168,12 @@ function calc(){
       return;
     }
     l.querySelector(".week").hidden=!r.lb;
+    l.querySelector(".exists").placeholder=r.p.ex===null?"Exists count (optional)":`Exists: ${fmt(r.p.ex)} (in price already)`;
     const wk=r.week===null?"":` · Week ${r.week} (+${+(r.wb*100).toFixed(1)}%)`;
     const typed=Number(l.querySelector(".serial").value);
-    const sn=(r.serial===null?(typed>SERIAL_MAX?" · serial must be 1–1000":""):` · Serial/Rank #${r.serial}${r.sm>1?` (${r.sm}x)`:""}`)+(r.signed?` · Signed${r.signer?" by "+r.signer:""} (1.55x)`:"");
+    const sn=(r.serial===null?(typed>SERIAL_MAX?" · serial must be 1–1000":""):` · Serial/Rank #${r.serial}${r.sm>1?` (${r.sm}x)`:""}`)+(r.em>1?` · ${r.exists} exist (${r.em}x)`:"")+(r.em>1&&r.sm>1?" · only the higher of serial and exists counts":"")+(r.signed?` · Signed${r.signer?" by "+r.signer:""} (1.55x)`:"");
     const rangeNote=(r.p.name==="Lucky Horseshoe"&&r.v==="Diamond"&&r.m==="None")?" (6,000–8,000 range)":"";
-    l.querySelector(".lineVal").textContent=`${r.p.name} · ${r.v} · ${r.m}${wk}${sn} → ${fmt(r.total)} tokens${r.quote===undefined?"":` (your price${rangeNote}, ${+(r.quote/V(r.p)).toFixed(1)}× base)`}${EVO[r.p.name]?` · evolved ${EVO[r.p.name][1]}x`:""}${r.estimated?" (estimate from power)":""} · ${r.p.ex===null?"exist unknown":fmt(r.p.ex)+" exist"}`;
+    l.querySelector(".lineVal").textContent=`${r.p.name} · ${r.v} · ${r.m}${wk}${sn} → ${r.total===null?"no value yet":fmt(r.total)+" tokens"}${r.quote===undefined?"":` (your price${rangeNote}, ${+(r.quote/V(r.p)).toFixed(1)}× base)`}${EVO[r.p.name]?` · evolved ${EVO[r.p.name][1]}x`:""}${r.estimated?" (estimate from power)":""}${(r.p.note||"").includes("not confirmed")?" (estimated, not confirmed)":""} ${r.em>1?"":` · ${r.exists===null?"exist unknown":fmt(r.exists)+" exist"}`}`;
   });
   let a=0,b=0;const thinList=[];
   document.querySelectorAll("#sideA .line").forEach(l=>{const r=readLine(l);a+=r.total??0;if(thin(r.p))thinList.push(r.p);});
@@ -1173,6 +1183,11 @@ function calc(){
   document.getElementById("liqWarn").innerHTML=[...new Set(thinList)].map(p=>
     `<div class="warn"><b>${p.name}: ${p.ex} copies exist.</b> Treat this as a quote, not a price.</div>`).join("");
   const vd=document.getElementById("verdict");
+  const noVal=[...new Set([...document.querySelectorAll("#sideA .line, #sideB .line")].map(readLine).filter(r=>r.total===null).map(r=>r.p.name))];
+  if(noVal.length){
+    ["totA","totB"].forEach((id,k)=>{if([...document.querySelectorAll(k?"#sideB .line":"#sideA .line")].map(readLine).some(r=>r.total===null))document.getElementById(id).textContent+=" + unpriced";});
+    vd.textContent="Can't call this trade: no value yet for "+noVal.join(", ")+".";return;
+  }
   if(!a||!b){vd.textContent="Add at least one pet to each side.";return;}
   const r=a/b;
   let lab,col;
@@ -1214,7 +1229,7 @@ function run(slot){
   let moved=0,skip=0;
   for(const p of D){
     const base=V(p);
-    if(base===null||p.ex===null){skip++;continue;}
+    if(base===null||p.ex===null||pinned(p)){skip++;continue;}
     const n=Math.max(1,Math.min(12,Math.round(p.ex/500)));
     if(n<3){skip++;continue;}
     const sm=[];
@@ -2504,6 +2519,10 @@ document.getElementById("wflSaveRec").onclick = () => {
   const sideB = [...document.querySelectorAll("#sideB .line")].map(readLine);
   const a = sideA.reduce((s, r) => s + (r.total ?? 0), 0);
   const b = sideB.reduce((s, r) => s + (r.total ?? 0), 0);
+  if ([...sideA, ...sideB].some(r => r.total === null)) {
+    msg.textContent = "Can't save: a pet in this trade has no value yet.";
+    return;
+  }
   if (!a || !b) {
     msg.textContent = "Add at least one pet to each side first.";
     return;
@@ -2671,7 +2690,7 @@ function petOddsNum(p){
     if(Number.isFinite(n) && n > 0) return n;
   }
   const byTier = {
-    "Release":1, "Godly":25000, "Secret I":500000, "Secret II":2000000,
+    "Unknown":500000, "Release":1, "Godly":25000, "Secret I":500000, "Secret II":2000000,
     "Secret III":10000000, "Leaderboard":50000000, "Secret X":125000000000
   };
   return byTier[p.tier] || 5;
