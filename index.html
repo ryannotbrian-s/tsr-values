@@ -2798,8 +2798,8 @@ function hasRealTrader(){
   try { return !!JSON.parse(localStorage.getItem("tsr_redeem_" + CURRENT_USER.id)).realTrader; } catch(e) { return false; }
 }
 function isSpecUnlocked(item){
-  if(item.secret) return hasRealTrader(); // only its own code, never "unlock all"
   if(UI.allTitlesUnlocked) return true;
+  if(item.secret) return hasRealTrader();
   const h = loadHatch();
   const n = Object.keys(h.found).length;
   if(item.need) return n >= item.need;
@@ -3282,8 +3282,27 @@ async function sha256Hex(str) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
+async function saveAccountRedeemState(used) {
+  if (!CURRENT_USER) return;
+  try { localStorage.setItem("tsr_redeem_" + CURRENT_USER.id, JSON.stringify(used)); } catch (e) {}
+  try { localStorage.setItem(acctUiKey(CURRENT_USER.id), JSON.stringify(UI)); } catch (e) {}
+  try {
+    if (sb && (await cloudUser())) {
+      await sb.auth.updateUser({
+        data: {
+          ui: JSON.parse(JSON.stringify(UI)),
+          redeemed: used
+        }
+      });
+    }
+  } catch (e) {}
+}
 if (redeemCodeBtn) {
   redeemCodeBtn.onclick = async () => {
+    if (!CURRENT_USER || !PROFILE) {
+      if (saveMsg) saveMsg.textContent = "You must be logged in to use redeem codes.";
+      return;
+    }
     const raw = window.prompt("Enter redeem code:");
     if (raw === null) return;
     const code = raw.trim().toUpperCase();
@@ -3292,7 +3311,7 @@ if (redeemCodeBtn) {
       return;
     }
     const h = await sha256Hex(code.replace(/\?+$/, ""));
-    const usedKey = CURRENT_USER ? "tsr_redeem_" + CURRENT_USER.id : "tsr_redeem_guest";
+    const usedKey = "tsr_redeem_" + CURRENT_USER.id;
     let used = {};
     try { used = JSON.parse(localStorage.getItem(usedKey)) || {}; } catch (e) {}
 
@@ -3303,32 +3322,21 @@ if (redeemCodeBtn) {
     const H_TRADER = "9ab389d0e008c0ff8f4ddf20651179d46f3540d64afcfb0acd239b8e9411e67a";
 
     if (h === H_REFRESH) { // unlimited uses
-      if (!CURRENT_USER) {
-        if (saveMsg) saveMsg.textContent = "Log in first to reset your refresh cooldown.";
-        return;
-      }
       setRecRefreshAt(0);
       recRefreshTick();
       const rm = document.getElementById("recRefreshMsg");
       if (rm) rm.textContent = "";
       if (saveMsg) saveMsg.textContent = "Code redeemed! Your gambling board refresh is ready.";
     } else if (h === H_TRADER) {
-      if (!CURRENT_USER) {
-        if (saveMsg) saveMsg.textContent = "Log in first to unlock this title.";
-        return;
-      }
       used.realTrader = true;
-      try { localStorage.setItem(usedKey, JSON.stringify(used)); } catch (e) {}
       UI.realTrader = CURRENT_USER.id;
+      await saveAccountRedeemState(used);
       applyUI();
       buildTitleSettings();
+      acctRender();
       if (typeof spawnWinConfetti === "function") spawnWinConfetti();
       if (saveMsg) saveMsg.textContent = "Code redeemed! Secret title Real Trader unlocked.";
     } else if (h === H_INF) {
-      if (!PROFILE) {
-        if (saveMsg) saveMsg.textContent = "Log in first to redeem tokens.";
-        return;
-      }
       give(115000, false);
       if (typeof spawnWinConfetti === "function") spawnWinConfetti();
       if (saveMsg) saveMsg.textContent = "Code redeemed! +115,000 tokens added.";
@@ -3338,23 +3346,20 @@ if (redeemCodeBtn) {
         return;
       }
       used[H_TITLES] = true;
-      try { localStorage.setItem(usedKey, JSON.stringify(used)); } catch (e) {}
       UI.allTitlesUnlocked = true;
+      await saveAccountRedeemState(used);
       applyUI();
-      if (typeof buildTitleSettings === "function") buildTitleSettings();
+      buildTitleSettings();
+      acctRender();
       if (typeof spawnWinConfetti === "function") spawnWinConfetti();
       if (saveMsg) saveMsg.textContent = "Code redeemed! All titles are now unlocked.";
     } else if (h === H_ONCE) {
-      if (!PROFILE) {
-        if (saveMsg) saveMsg.textContent = "Log in first to redeem tokens.";
-        return;
-      }
       if (used[H_ONCE]) {
         if (saveMsg) saveMsg.textContent = "You already redeemed this code.";
         return;
       }
       used[H_ONCE] = true;
-      try { localStorage.setItem(usedKey, JSON.stringify(used)); } catch (e) {}
+      await saveAccountRedeemState(used);
       give(10000, false);
       if (typeof spawnWinConfetti === "function") spawnWinConfetti();
       if (saveMsg) saveMsg.textContent = "Code redeemed! +10,000 tokens added.";
@@ -3474,9 +3479,29 @@ async function cloudUser(){
 }
 async function loadAccountSettings(id){
   let saved=null;
-  try{saved=(await cloudUser())?.user_metadata?.ui||null;}catch(e){}
+  let redeemed=null;
+  try{
+    const cu=await cloudUser();
+    saved=cu?.user_metadata?.ui||null;
+    redeemed=cu?.user_metadata?.redeemed||null;
+  }catch(e){}
   if(!saved){try{saved=JSON.parse(localStorage.getItem(acctUiKey(id)));}catch(e){}}
+  if(!redeemed){
+    try{redeemed=JSON.parse(localStorage.getItem("tsr_redeem_"+id));}catch(e){}
+  }else{
+    try{localStorage.setItem("tsr_redeem_"+id,JSON.stringify(redeemed));}catch(e){}
+  }
   if(saved&&typeof saved==="object"&&CURRENT_USER&&CURRENT_USER.id===id)useSettings(saved);
+  if(redeemed&&typeof redeemed==="object"&&CURRENT_USER&&CURRENT_USER.id===id){
+    if(redeemed.realTrader)UI.realTrader=id;
+    if(redeemed["c82432e3d25b1dc44e71ddf2c4685f031204d1e04801f762968a6ff0247162c9"]){
+      UI.allTitlesUnlocked=true;
+    }
+    try{localStorage.setItem(acctUiKey(id),JSON.stringify(UI));}catch(e){}
+    applyUI();
+    buildTitleSettings();
+    acctRender();
+  }
 }
 const _renderAcct=acctRender;
 acctRender=function(){
