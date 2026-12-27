@@ -413,7 +413,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
   </section>
   <section id="p-calc" class="pane hide">
     <p class="muted">Multipliers apply multiplicatively, then each line rounds up. Unpriced pets are excluded from the picker.</p>
-    <p class="muted">Time Keeper and Riftshard week bonus: Week 1 +50%, Week 2 +30%, Week 3 +25%, then 25% × (current week − week) ÷ (current week − 3), down to 0% on the current week. Serial/Rank #1 adds 350 tokens.</p>
+    <p class="muted">Time Keeper and Riftshard week bonus: Week 1 +50%, Week 2 +30%, Week 3 +25%, then 25% × (current week − week) ÷ (current week − 3), down to 0% on the current week. Serial numbers go from 1 to 1,000: #1 is 1.55x, #2 is 1.2x, #3 and 67, 69, 100, 420, 911 are 1.1x. Signed pets are 1.55x.</p>
     <div class="grid2">
       <div class="side"><h3>You give</h3><div id="sideA"></div><div class="tot" id="totA"></div><div style="display:flex;gap:6px;margin-top:8px"><button class="add" style="margin-top:0" data-side="A">+ add pet</button><button class="add" style="margin-top:0" data-tok="A">+ add tokens</button></div></div>
       <div class="side"><h3>You get</h3><div id="sideB"></div><div class="tot" id="totB"></div><div style="display:flex;gap:6px;margin-top:8px"><button class="add" style="margin-top:0" data-side="B">+ add pet</button><button class="add" style="margin-top:0" data-tok="B">+ add tokens</button></div></div>
@@ -429,7 +429,7 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
         <select id="lbPet" aria-label="Leaderboard pet"></select>
         <select id="lbVar" aria-label="Variant"></select>
         <select id="lbMut" aria-label="Mutation"></select>
-        <input id="lbSerial" type="number" min="1" step="1" required placeholder="Serial # (required)" aria-label="Serial number">
+        <input id="lbSerial" type="number" min="1" max="1000" step="1" required placeholder="Serial # (required)" aria-label="Serial number">
         <input id="lbWeek" type="number" min="1" step="1" placeholder="Week # (optional)" aria-label="Weekly leaderboard">
       </div>
       <div class="tot" id="lbOut" aria-live="polite"></div>
@@ -784,7 +784,8 @@ body.still #fxLayer,.sparkle,.confetti-bit{display:none!important}
 <script>
 const CURRENT_WEEK=10;
 const WEEK_PETS=["Time Keeper","Riftshard"];
-const SERIAL1_BONUS=350;
+const SERIAL_MAX=1000, SIGNED_MULT=1.55;
+const serialMult=n=>n===null?1:n===1?1.55:n===2?1.2:n===3||[67,69,100,420,911].includes(n)?1.1:1;
 const EVO={
   "Sweet Peppermint Wyrm":["Peppermint Wyrm",1.25],"Sour Peppermint Wyrm":["Peppermint Wyrm",1.6],"Secret Peppermint Wyrm":["Peppermint Wyrm",2.5],
   "Blood Holly Guardian":["Black Holly Guardian",1.25],"White Holly Guardian Evo":["Black Holly Guardian",1.6],"Secret Holly Guardian":["Black Holly Guardian",2.5],
@@ -794,7 +795,7 @@ const EVO={
   "Operating System Evo":["Operating System",3.25],"Operating System Evo 2":["Operating System",9.5],"Operating System OBLITERATED":["Operating System",22.5]
 };
 const evoTag=p=>EVO[p.name]?` <span class="badge b-evo">Evolved ${EVO[p.name][1]}x</span>`:"";
-const QUOTES={"Artificial Soul":{"Rainbow|None":1600},"Sand Sovereign":{"Rainbow|None":1350},"King Shroomie":{"Diamond|Cursed":1100},"Nevermore":{"Diamond|Cursed":52500},"Deadeye":{"Rainbow|None":700},"Capachula":{"Rainbow|None":2500},"Tuskbreaker":{"Golden|None":250,"Rainbow|Electric":2500},"Lucky Horseshoe":{"Diamond|None":7000}};
+const QUOTES={"Wreath Warden":{"Diamond|None":1400},"Artificial Soul":{"Rainbow|None":1600},"Sand Sovereign":{"Rainbow|None":1350},"King Shroomie":{"Diamond|Cursed":1100},"Nevermore":{"Diamond|Cursed":52500},"Deadeye":{"Rainbow|None":700},"Capachula":{"Rainbow|None":2500},"Tuskbreaker":{"Golden|None":250,"Rainbow|Electric":2500},"Lucky Horseshoe":{"Diamond|None":7000}};
 const RAW=`Headless Horseman|Secret II|Halloween Egg|1 in 1,000|Event|18|107500|High|Stable|2|1|105K game.guide vs 110K VVX
 The Flying Dutchman|Secret II|Pirate event egg|unpublished|Event|16|102500|Low|Rising|2|0|110K vs 95K
 Bloodborne Ruler|Secret X|Pirate event|unpublished|Event|25|78750|Medium|Rising|2|0|90K vs 67.5K
@@ -932,7 +933,7 @@ Naughty List|Secret II|Christmas event|unknown|Event|3||Unrated|Hyped|0|0|Christ
 Peppermint Dragon|Secret II|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Yule Stag|Secret II|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Void Absolute Zero|Secret II|Christmas event|unknown|Event|||Unrated|Hyped|0|0|Christmas 2026; no value yet
-Wreath Warden|Secret I|Bauble Egg|1 in 1,000,000|Event||55|Unrated|Hyped|0|0|your price
+Wreath Warden|Secret I|Bauble Egg|1 in 1,000,000|Event||216|Unrated|Hyped|0|0|base worked out from your Diamond quote (1400 / 6.5)
 Cocoa Cup|Secret I|Christmas event|unknown|Event|1||Unrated|Hyped|0|0|Christmas 2026; no value yet
 Festive Cerberus|Godly|Bauble Egg|1 in 25,000|Event||40|Unrated|Hyped|0|0|random placeholder, not a market price
 Gingerbread Monarch|Godly|Gingerbread Egg (399 Robux)|1 in 25|Active||35|Unrated|Hyped|0|0|random placeholder, not a market price
@@ -1044,8 +1045,16 @@ function addLine(side){
   const wk=document.createElement("div");wk.className="wk";
   const num=(cls,label)=>{const n=document.createElement("input");n.type="number";n.min="1";n.step="1";n.className=cls;n.placeholder=label+" (optional)";n.setAttribute("aria-label",label);n.oninput=calc;wk.append(n);};
   num("week","Week #");num("serial","Serial/Rank #");
+  const serialIn=wk.querySelector(".serial");serialIn.max=String(SERIAL_MAX);serialIn.placeholder="Serial # 1–1000 (optional)";
+  const sg=document.createElement("div");sg.className="wk";
+  const sgLab=document.createElement("label");sgLab.className="chk";sgLab.style.minHeight="30px";
+  const sgBox=document.createElement("input");sgBox.type="checkbox";sgBox.className="signed";
+  sgLab.append(sgBox,"Signed (1.55x)");
+  const who=document.createElement("input");who.type="text";who.className="signer";who.maxLength=30;who.placeholder="Who signed it? (optional)";who.setAttribute("aria-label","Who signed it");who.hidden=true;
+  sgBox.onchange=()=>{who.hidden=!sgBox.checked;calc();};who.oninput=calc;
+  sg.append(sgLab,who);
   const es=document.createElement("select");es.className="evo";es.setAttribute("aria-label","Evolved form");
-  div.append(top,mid,es,wk,out);box.append(div);
+  div.append(top,mid,es,wk,sg,out);box.append(div);
   [sel,vs,ms,es].forEach(s=>s.onchange=calc);
   calc();
 }
@@ -1096,21 +1105,22 @@ function evoOptions(l){
   D.filter(f=>EVO[f.name]&&EVO[f.name][0]===p.name).forEach(f=>es.append(new Option(`Evolved: ${f.name} (${EVO[f.name][1]}x)`,String(f.i))));
   es.hidden=es.options.length<2;
 }
-function price(p,v,m,weekIn,serialIn,estimate){
+function price(p,v,m,weekIn,serialIn,estimate,signed){
   const base=V(p)??estimate??null;
   const vm=v==="Shiny"?VAR.Normal*VAR.Shiny:VAR[v];
   const lb=WEEK_PETS.includes(p.name);
-  const week=posInt(weekIn),serial=posInt(serialIn);
-  const wb=lb?weekBonus(week):0,sb=lb&&serial===1?SERIAL1_BONUS:0;
+  const week=posInt(weekIn),n=posInt(serialIn),serial=n!==null&&n<=SERIAL_MAX?n:null;
+  const wb=lb?weekBonus(week):0,sm=serialMult(serial),gm=signed?SIGNED_MULT:1;
+  const up=x=>ceil(Math.round(x*1e6)/1e6); // avoids 1400 x 1.55 rounding up to 2171
   const quote=(QUOTES[p.name]||{})[v+"|"+m];
-  return{p,v,m,lb,week,serial,wb,sb,quote,total:quote!==undefined?quote:base===null?null:ceil(base*(1+wb)*vm*MUT[m]+sb)};
+  return{p,v,m,lb,week,serial,wb,sm,signed:!!signed,quote,total:quote!==undefined?up(quote*sm*gm):base===null?null:up(base*(1+wb)*vm*MUT[m]*sm*gm)};
 }
 function readLine(l){
   if(l.dataset.type==="tokens"){
     const sel=l.querySelector(".tokSel");
     const raw=sel&&sel.value!=="custom"?sel.value:l.querySelector(".tokAmt").value;
     const amt=Math.max(0,Math.floor(Number(raw)||0));
-    return{isToken:true,p:{name:"Tokens",ex:null},v:"",m:"",lb:false,week:null,serial:null,wb:0,sb:0,quote:undefined,total:amt,estimated:false};
+    return{isToken:true,p:{name:"Tokens",ex:null},v:"",m:"",lb:false,week:null,serial:null,wb:0,sm:1,signed:false,signer:"",quote:undefined,total:amt,estimated:false};
   }
   evoOptions(l);
   let p=D[+l.querySelector(".pet").value],estimate=null;
@@ -1118,7 +1128,8 @@ function readLine(l){
   if(form!==""){const from=p;p=D[+form];if(V(p)===null)estimate=ceil(V(from)*EVO[p.name][1]);}
   const lb=WEEK_PETS.includes(p.name);
   const r=price(p,l.querySelector(".var").value,l.querySelector(".mut").value,
-    lb?l.querySelector(".week").value:"",lb?l.querySelector(".serial").value:"",estimate);
+    lb?l.querySelector(".week").value:"",l.querySelector(".serial").value,estimate,l.querySelector(".signed").checked);
+  r.signer=r.signed?l.querySelector(".signer").value.trim():"";
   r.estimated=estimate!==null&&r.quote===undefined;
   return r;
 }
@@ -1126,7 +1137,7 @@ function lbCalc(){
   const el=id=>document.getElementById(id);
   const r=price(D[+el("lbPet").value],el("lbVar").value,el("lbMut").value,el("lbWeek").value,el("lbSerial").value);
   el("lbOut").textContent=r.serial===null?"Enter the serial number to see a price.":
-    `${r.p.name} #${r.serial} · ${r.v} · ${r.m}${r.week===null?"":` · Week ${r.week}${r.lb?` (+${+(r.wb*100).toFixed(0)}%)`:""}`}${r.sb?` · #1 +${r.sb}`:""} → ${fmt(r.total)} tokens · ${r.p.ex===null?"exist unknown":fmt(r.p.ex)+" exist"}`;
+    `${r.p.name} #${r.serial} · ${r.v} · ${r.m}${r.week===null?"":` · Week ${r.week}${r.lb?` (+${+(r.wb*100).toFixed(0)}%)`:""}`}${r.sm>1?` · serial ${r.sm}x`:""} → ${fmt(r.total)} tokens · ${r.p.ex===null?"exist unknown":fmt(r.p.ex)+" exist"}`;
 }
 function lbInit(){
   const el=id=>document.getElementById(id);
@@ -1147,9 +1158,10 @@ function calc(){
       l.querySelector(".lineVal").textContent=`Tokens → ${fmt(r.total)} tokens`;
       return;
     }
-    l.querySelector(".wk").hidden=!r.lb;
+    l.querySelector(".week").hidden=!r.lb;
     const wk=r.week===null?"":` · Week ${r.week} (+${+(r.wb*100).toFixed(1)}%)`;
-    const sn=r.serial===null?"":` · Serial/Rank #${r.serial}${r.sb?` (+${r.sb})`:""}`;
+    const typed=Number(l.querySelector(".serial").value);
+    const sn=(r.serial===null?(typed>SERIAL_MAX?" · serial must be 1–1000":""):` · Serial/Rank #${r.serial}${r.sm>1?` (${r.sm}x)`:""}`)+(r.signed?` · Signed${r.signer?" by "+r.signer:""} (1.55x)`:"");
     const rangeNote=(r.p.name==="Lucky Horseshoe"&&r.v==="Diamond"&&r.m==="None")?" (6,000–8,000 range)":"";
     l.querySelector(".lineVal").textContent=`${r.p.name} · ${r.v} · ${r.m}${wk}${sn} → ${fmt(r.total)} tokens${r.quote===undefined?"":` (your price${rangeNote}, ${+(r.quote/V(r.p)).toFixed(1)}× base)`}${EVO[r.p.name]?` · evolved ${EVO[r.p.name][1]}x`:""}${r.estimated?" (estimate from power)":""} · ${r.p.ex===null?"exist unknown":fmt(r.p.ex)+" exist"}`;
   });
@@ -2500,6 +2512,8 @@ document.getElementById("wflSaveRec").onclick = () => {
     const parts = [r.p.name];
     if (r.v && r.v !== "Normal") parts.push(r.v);
     if (r.m && r.m !== "None") parts.push(r.m);
+    if (r.serial) parts.push("#" + r.serial);
+    if (r.signed) parts.push(r.signer ? "signed by " + r.signer : "signed");
     return parts.join(" ");
   }).join(", ") + ` (${fmt(list.reduce((s, r) => s + (r.total ?? 0), 0))})`;
 
