@@ -918,7 +918,7 @@ Long Horn|Godly|Wild West Egg|1 in 25,000|Active|483897|20|Unrated|Stable|0|0|yo
 Monarch Butterfly|Godly|Permafrost Egg|1 in 25,000|Active|280621|20|Unrated|Stable|0|0|your price
 Sailor Buddy|Godly|Pirate Egg|1 in 25,000|Event|188754|10|Unrated|Stable|0|0|your price`;
 
-const VAR={Normal:1,Golden:4,Diamond:16,Rainbow:30,Shiny:1.5};
+const VAR={Normal:1,Golden:3.5,Diamond:6.5,Rainbow:11,Shiny:1.5};
 const MUT={None:1,Shiny:1.5,Ghost:1.5,Haunted:1.5,Bloodmoon:1.75,Frost:2,Cursed:2,Aurora:3,Galaxy:3,Electric:4,Void:4};
 const DM={Low:2,"Very Low":1,Medium:3,High:4,"Very High":5,Unrated:3};
 const fmt=n=>n===null||n===undefined?"—":n.toLocaleString("en-US");
@@ -1024,22 +1024,31 @@ function addTokenLine(side){
   div.className="line";
   div.dataset.type="tokens";
   const top=document.createElement("div");top.className="lineTop";
+  const sel=document.createElement("select");sel.className="tokSel";
+  sel.setAttribute("aria-label","How many tokens to add");
+  [["10","10 tokens"],["50","50 tokens"],["100","100 tokens"],["250","250 tokens"],["500","500 tokens"],["1000","1,000 tokens"],["custom","Custom…"]].forEach(([v,t])=>sel.append(new Option(t,v)));
+  const rm=document.createElement("button");rm.className="rm";rm.textContent="×";
+  rm.onclick=()=>{div.remove();calc();};
+  top.append(sel,rm);
   const inp=document.createElement("input");
   inp.type="number";inp.min="0";inp.step="1";inp.className="tokAmt";
-  inp.placeholder="Enter token amount (e.g. 6000)";
-  inp.style.flex="1";
+  inp.placeholder="Enter custom token amount";
+  inp.hidden=true;
+  inp.style.width="100%";
   inp.style.padding="5px";
   inp.style.border="2px solid var(--line)";
   inp.style.borderRadius="10px";
   inp.style.background="var(--bg)";
   inp.style.color="var(--fg)";
+  sel.onchange=()=>{
+    const isCustom=sel.value==="custom";
+    inp.hidden=!isCustom;
+    if(isCustom)inp.focus();
+    calc();
+  };
   inp.oninput=calc;
-  const rm=document.createElement("button");rm.className="rm";rm.textContent="×";
-  rm.onclick=()=>{div.remove();calc();};
-  top.append(inp,rm);
   const out=document.createElement("div");out.className="lineVal";
-  div.append(top,out);box.append(div);
-  inp.focus();
+  div.append(top,inp,out);box.append(div);
   calc();
 }
 document.querySelectorAll("[data-tok]").forEach(b=>b.onclick=()=>addTokenLine(b.dataset.tok));
@@ -1068,7 +1077,9 @@ function price(p,v,m,weekIn,serialIn,estimate){
 }
 function readLine(l){
   if(l.dataset.type==="tokens"){
-    const amt=Math.max(0,Math.floor(Number(l.querySelector(".tokAmt").value)||0));
+    const sel=l.querySelector(".tokSel");
+    const raw=sel&&sel.value!=="custom"?sel.value:l.querySelector(".tokAmt").value;
+    const amt=Math.max(0,Math.floor(Number(raw)||0));
     return{isToken:true,p:{name:"Tokens",ex:null},v:"",m:"",lb:false,week:null,serial:null,wb:0,sb:0,quote:undefined,total:amt,estimated:false};
   }
   evoOptions(l);
@@ -1128,7 +1139,7 @@ function calc(){
   else{lab="Fair — inside 25% either way.";col="var(--muted)";}
   vd.innerHTML=`<span style="color:${col};font-weight:600">${lab}</span><div class="muted" style="margin-top:5px">Ratio ${r.toFixed(2)} : 1 · multipliers applied multiplicatively · every line rounded up</div>`;
 }
-document.querySelectorAll(".add").forEach(b=>b.onclick=()=>addLine(b.dataset.side));
+document.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>addLine(b.dataset.side));
 function gems(){
   const pool=D.filter(p=>V(p)!==null&&p.ex!==null);
   const be=[...pool].sort((x,y)=>x.ex-y.ex),bv=[...pool].sort((x,y)=>V(x)-V(y));
