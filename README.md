@@ -1,34 +1,44 @@
-Site: (https://ryannotbrian-s.github.io/tsr-values/)
+[README (5).md](https://github.com/user-attachments/files/36945041/README.5.md)
 # tsr-values
-# Tap Simulator: Reborn — Value Index (`index-v23.html`)
+# Tap Simulator: Reborn — Value Index (`index.html`)
 
 A single-file web app for tracking pet values, checking trades, pricing leaderboard pets, spotting undervalued pets, tracking live update timers, recording your **W / F / L** trades, hatching pets, and playing token-based casino games with a synced leaderboard.
 
 Created by **RyanNotBrians** (Roblox username `Dfw_Crypt0`) with the help of AI research and AI technology.
 
-**Live site:** _(add link here)_
+**Live site:** https://ryannotbrian-s.github.io/tsr-values/
 
-The index currently tracks **151 pets** (123 priced): Secret I, II, III and X, Godly, Leaderboard and Release tiers. Values are estimates in tokens, not guaranteed trade prices.
+The index currently tracks **159 pets** (133 priced): Secret I, II, III and X, Godly, Leaderboard, Release and Unknown tiers. Values are estimates in tokens, not guaranteed trade prices.
+
+This is an unofficial fan site. Most pet pictures are screenshots from [demand.gg](https://www.demand.gg/tapsim-reborn/values/pets), and the game art belongs to its creators.
 
 ## Quick Start
 
-1. Open **`index-v23.html`** (or `index.html`) in any modern web browser.
+1. Open the **live site**, or open **`index.html`** in any modern web browser.
 2. No build step or local server is required for the **Index**, **W / F / L**, **Leaderboard**, **Undervalued**, **Audit**, **Update & Time**, or **Settings** tabs.
 3. Optional: Click **Log in** in the top-right to create or sign into an account (powered by Supabase) so you can use the **Casino**, appear on the **Gambling Board**, and save entries in your **Records** tab.
 
 The header shows summary counts (tracked, priced, unpriced, disputed, under 5 exist), a creator button that opens a full-screen profile with an animated name, and an **Updated daily** button.
 
+**Publishing with GitHub Pages:** upload the newest HTML file to the repository as `index.html`. Pet pictures are built into the file, so no image folder is needed.
+
 ## Tabs Overview
 
 ### 1. Index
 
-Browse and filter all tracked pets by:
+Pets are listed from **highest base price to lowest**, with unpriced pets at the bottom.
 
-- Search (name, source egg, or tier)
-- Tier, Status, Demand, Badge, and Evolved Power
-- **Max exists** and **Under 5 exist** (`thin` badge for low-supply pets)
+- **Card view** (default): picture, tier, base value, Golden, Diamond and Rainbow prices, and exist count.
+- **Table view:** value, exist count, odds, demand, trend and source count, plus badges (`Needs Data`, `Disputed Odds`, `Estimated`, `3+ sources`, `Not confirmed`) and an `Evolved` label.
 
-Each row shows value, exist count, odds, demand, trend and source count, plus a badge (`Needs Data`, `Disputed Odds`, `Estimated`, `3+ sources`) and an `Evolved` label where it applies. Unpriced pets show `UNPRICED`.
+Filter by search (name, source egg or tier), Tier, Status, Demand, Badge, Evolved Power, **Max exists** and **Under 5 exist**.
+
+Unpriced pets show `N/A` (cards) or `UNPRICED` (table). **Disco Potato** shows `O/C` (owner's choice).
+
+**Click a pet card** to:
+- see its variant values
+- add it to **You give** in the trade calculator
+- log what you saw it sell for in the **Trade Plaza**. The log then shows an estimate halfway between the site value and the middle sale price. It is typed in by hand and saved only on your device.
 
 #### Evolved pets
 
@@ -42,41 +52,51 @@ Each row shows value, exist count, odds, demand, trend and source count, plus a 
 
 ### 2. W / F / L (Trade Calculator)
 
-Compare what **You give** vs. what **You get**.
+Compare what **You give** vs. what **You get**. Both sides start empty: use **+ add pet** or **+ add tokens**. The pet list is in A to Z order.
 
-- **Multipliers** (variants, mutations, evolved forms) apply multiplicatively, then each line rounds up (`Math.ceil`).
-- **Leaderboard week bonus** (`Time Keeper` and `Riftshard`):
-  - Week 1: `+50%`
-  - Week 2: `+30%`
-  - Week 3: `+25%`
-  - Later weeks scale linearly down to `0%` on the current week.
-  - Serial/Rank `#1` adds `+350` tokens.
-  - The current week is set by `CURRENT_WEEK` in the code (currently `10`). Raise it as new weeks release.
-- **Variants:** Normal `1×`, Shiny `1.5×`, Golden `4×`, Diamond `16×`, Rainbow `30×`
-- **Mutations:** Shiny / Ghost / Haunted `1.5×`, Bloodmoon `1.75×`, Frost / Cursed `2×`, Aurora / Galaxy `3×`, Electric / Void `4×`
-- **Custom prices:** these combinations use a set price instead of the multipliers:
+- **Multipliers** apply multiplicatively, then each line rounds up.
+- **Variants:** Normal `1×`, Golden `3.5×`, Diamond `6.5×`, Rainbow `11×`
+- **Mutations:** Shiny / Ghost / Haunted `1.4×`, Frost / Cursed `1.9×`, Bloodmoon / Electric / Void `2×`, Aurora / Galaxy `2.9×`
+- **Event tags:** Halloween, Limited, Christmas. These are labels only and add no value.
+- **Serial / Rank #** (1 to 1,000): `#1` is `1.55×`, `#2` is `1.2×`, `#3`, `67`, `69`, `100`, `420` and `911` are `1.1×`
+- **Signed:** `1.55×`, with an optional signer name
+- **Exists count you type in:** 1 is `1.55×`, 2 `1.45×`, 3 `1.35×`, 4 `1.25×`, 5 `1.15×`, 6 `1.05×`. It doesn't stack with the serial bonus; the higher one counts. Listed prices already allow for rarity.
+- **Leaderboard week bonus** (`Time Keeper` and `Riftshard`): Week 1 `+50%`, Week 2 `+30%`, Week 3 `+25%`, then scaling down to `0%` on the current week (`CURRENT_WEEK` in the code, currently `10`).
+- **Custom prices:** these use a set price instead of the multipliers:
 
   | Pet | Combination | Tokens |
   |---|---|---|
-  | Nevermore | Diamond Cursed | 52,500 |
+  | Nevermore (1 of 1) | Diamond Cursed | 52,200 |
+  | Lucky Horseshoe | Diamond | 7,000 |
+  | Snow-Capped Evergreen Colossus | Golden Cursed | 4,200 |
+  | Arch Angel | Rainbow | 2,750 |
   | Capachula | Rainbow | 2,500 |
   | Tuskbreaker | Rainbow Electric | 2,500 |
-  | Tuskbreaker | Golden | 250 |
+  | Artificial Soul | Rainbow | 1,600 |
+  | Wreath Warden | Diamond | 1,400 |
   | Sand Sovereign | Rainbow | 1,350 |
   | King Shroomie | Diamond Cursed | 1,100 |
   | Deadeye | Rainbow | 700 |
+  | Tuskbreaker | Golden | 250 |
 
-- **Evolved dropdown:** appears for pets with evolved forms. If the evolved form has no price, it is estimated from the base price × power and marked as an estimate.
-- Each line shows the exist count, and a warning appears for pets with fewer than 5 copies.
-- **Verdict logic** (based on `ratio = give / get`):
-  - **`r < 0.8`** → **Win for you** (you receive more than you give)
-  - **`r > 1.25`** → **Loss for you** (you give more than you receive)
-  - **In between** → **Fair** (within 25%)
-- **Add to records:** Right underneath the trade verdict, click **Add to records** (when logged in) to save the exact pets you gave, the pets you got, and the Win/Fair/Loss result directly into your **Records** tab.
+- **Godly pets** have their price set at Rainbow, with the base about 1/11 of it:
+
+  | Rainbow value | Pets |
+  |---|---|
+  | 40 | Festive Cerberus |
+  | 35 | Gingerbread Monarch, 30M Phantom Serpent |
+  | 30 | Northstar Express, Stardust Shard |
+  | 25 | Yule Warden |
+  | 20 | Snow Angel, Peppermint Kitsune, Long Horn, Monarch Butterfly |
+  | 10 | Forge Flare, Sailor Buddy |
+
+- **Evolved dropdown:** appears for pets with evolved forms. An evolved form with no price is estimated from the base price × power.
+- **Verdict** (`ratio = give / get`): below `0.8` is a **Win**, above `1.25` is a **Loss**, in between is **Fair**. A trade containing an unpriced pet isn't judged.
+- **Add to records:** when logged in, saves the trade and result to your **Records** tab.
 
 ### 3. Leaderboard
 
-Price an individual leaderboard copy using a required **Serial #** and optional **Week #**, variant (Base, Golden, Diamond, Rainbow), and mutation. A table below lists every leaderboard pet's base value, exist count and demand. The week and `#1` bonuses apply only to `Time Keeper` and `Riftshard`.
+Price a leaderboard copy using a required **Serial #** and optional **Week #**, variant, mutation and event tag. A table lists every leaderboard pet's base value, exist count and demand.
 
 ### 4. Undervalued
 
@@ -84,7 +104,7 @@ Ranks priced pets with known copy counts by `price percentile - scarcity percent
 
 ### 5. Audit
 
-Simulate an hourly aggregation pass using an IQR fence, median-weighted survivors, ceiling rounding, and a 4× cap per run. Logs value changes and lists open source conflicts. The samples are randomly generated, so this does not fetch real market prices.
+Simulate an hourly aggregation pass using an IQR fence, median-weighted survivors, ceiling rounding, and a 4× cap per run. Prices set or worked out by the site owner are not moved. Logs value changes and lists open source conflicts. The samples are randomly generated, so this does not fetch real market prices.
 
 **Run aggregation** is enabled only when logged in as `RyanNotBrians`.
 
@@ -92,7 +112,7 @@ Simulate an hourly aggregation pass using an IQR fence, median-weighted survivor
 
 Live clock with searchable browser time zones, plus Pacific-anchored countdowns for:
 
-- **Bait shop restock** (60-minute cycle, on the hour; turns red in the last minute)
+- **Bait shop restock** (4-hour cycle: 2, 6 and 10 AM and PM; turns red in the last minute)
 - **Weekly leaderboard close** (Fridays at 12:01 PM Pacific; turns red in the last hour)
 
 The default zone is `America/Vancouver`, and **Use my time zone** switches to your device's zone.
@@ -109,13 +129,15 @@ Your **Records** tab tracks your account's progress and activity:
 
 You **must create an account and log in** to play in the Casino and view the gambling board. Token-based games synced with Supabase:
 
+Picking a game shows only that game. **⚙ Settings / Rules** opens a side panel explaining how to play, card values and hand rankings.
+
 Tokens are fake and have no real-world value. Bets can be preset or custom, bets of `500` or more ask for confirmation (can be turned off), and **Show all** displays every game at once.
 
 - **Egg Slots** (3-of-a-kind pays symbol multiplier, 2-of-a-kind returns stake; includes **⚙ Settings / Rules**)
   - Multipliers: 🥚 `2×`, 🐣 `4×`, 🦎 `10×`, 🐉 `30×`, ✨ `150×`, 👑 `1,000×`
 - **Roulette** (single zero: even money `2×`, dozens `3×`, straight number `36×`; includes **⚙ Settings / Rules**)
 - **Blackjack** (Hit, Stand or Double; dealer stands on 17, blackjack pays `3:2`; includes **⚙ Settings / Rules**)
-- **Poker** (5-card draw vs. 2 bots; 50-token ante, 150-token win; includes **⚙ Settings / Rules**)
+- **Poker** (5-card draw vs. 2 bots; bet 10, 50, 100, 250, 500, 1,000 or a custom amount; a win pays 3× your bet and ties split the pot; includes **⚙ Settings / Rules**)
 - **Pet Hatch** (50 tokens per egg; open 1, 7, or 11 at a time or toggle Auto Hatch with Golden, Diamond, Rainbow, and mutation rolls)
   - Variants: Golden `1 in 25`, Diamond `1 in 100`, Rainbow `1 in 500`
   - Mutations: from Shiny `1 in 50` up to Void `1 in 5,000`
@@ -131,6 +153,8 @@ Tokens are fake and have no real-world value. Bets can be preset or custom, bets
     |---|---|---|---|---|---|---|---|
     | Max Big Blind | 100 | 200 | 350 | 600 | 1,000 | 1,500 | 2,500 |
 - **Board** (Daily, Weekly, Monthly, Yearly, and Lifetime gained rankings plus separate Lost rankings; top 50, snapshot rebuilds every 8 hours)
+- Hourly claims and redeem code tokens count toward your gained totals.
+- **Redeem Code** (login required) unlocks extra rewards.
 - Claim `1,000` tokens every hour, or use **Bailout** for `+50` when under `10` tokens.
 
 ### 9. Settings
@@ -139,8 +163,9 @@ All preferences are saved locally in your browser (`localStorage`):
 
 - **Mode:** Light / Dark
 - **Background:** Sky and grass, Sunset, Night, Candy, **Aurora**, **Galaxy**, **Lava**, and **mutation backgrounds** (`Shiny`, `Ghost`, `Halloween`, `Bloodmoon`, `Frost`, `Cursed`, `Aurora`, `Galaxy`, `Electric`, `Void`)
-- **Floating effects:** Snow (default), Twinkle stars, Bubbles, Falling coins, or None
+- **Floating effects:** Snow (default), Twinkle stars, Bubbles, Falling coins, Falling TSR tokens, or None
 - **Extras:** Tap sparkles, tap fade-ins, hover bounces, Secret X glow, and Godly shine
+- **Game animations:** dealing cards, bouncing reels, win banners, floating token amounts and popping pets
 - **Win Confetti:** Toggle confetti burst when winning casino games or earning new-pet rewards
 - **Animations:** Turning **Animations off** stops all animations, sparkles, confetti, and floating particles
 - **Casino settings:** Default bet, spin speed, casino vibe (`Classic Arcade`, `Neon Midnight`, `Felt Table`), big bet alert, tip visibility, and hatch speed
@@ -171,6 +196,7 @@ All preferences are saved locally in your browser (`localStorage`):
 - **Hatching God:** open 10,000 eggs
 - **Shadow Hatcher:** hatch 25 Secret pets
 - **Unlocked for everyone:** Advent 2026, Naughty List, OG, Treetopper, Mining Legend, Enchanted, Goldsmith, Nest Keeper, Tapin
+- **Secret:** Real Trader (accessed with a redeem code)
 
 ## Accounts
 
@@ -184,9 +210,15 @@ All preferences are saved locally in your browser (`localStorage`):
 - **Plain-text Gambling Board names (XSS fix):** `boardPaint()` creates DOM elements (`document.createElement`) and assigns usernames via `.textContent` instead of injecting raw HTML strings, preventing malicious usernames from executing code in other browsers.
 - **W / F / L direction fix:** Corrected the ratio check so giving *less* than you get is properly reported as a **Win for you**, and giving *more* than you get is reported as a **Loss for you**.
 
+- **Casino fixes:** Poker no longer deals duplicate cards, A-2-3-4-5 counts as the lowest straight, poker ties split the pot, a winning Hold'em hand pays back at least what you put in, and two blackjacks tie.
+
 ### Known limitations
 
 - Balances, hatches, board totals and the audit lock are handled in the browser, so treat the Gambling Board as for fun only.
+- Records period figures (Daily, Weekly and so on) can show old numbers until refreshed.
+- Changing the default bet doesn't update a game where you've already picked a bet.
+- Timers use `America/Vancouver`. British Columbia now stays on daylight time all year, so in winter this is one hour ahead of US Pacific time.
+- Trade Plaza sales can't be read from the game automatically.
 
 ## Data Storage
 
@@ -198,6 +230,9 @@ All preferences are saved locally in your browser (`localStorage`):
   - `tsr_hatch_<userId>` — Hatched pets, top 3 rarest pulls, and index progress
   - `tsr_recsnap_<userId>` — Stats shown in Records since your last refresh
   - `tsr_recref_<userId>` — Time of the last Records refresh
+  - `tsr_redeem_<userId>` — Redeemed rewards
+  - `tsr_view` — Card or table view
+  - `tsr_plaza` — Your Trade Plaza sales log
 - **Cloud (Supabase):**
   - User authentication and `profiles` table (username, balance, cooldowns, and gained/lost totals for the Gambling Board and Records tab).
   - `profiles` columns used: `id`, `username`, `bal`, `last`, `bail`, `updated_at`, `profit_daily`, `profit_weekly`, `profit_yearly`, `profit_lifetime`, `daily_gained`, `weekly_gained`, `monthly_gained`, `yearly_gained`, `lifetime_gained`, `daily_lost`, `weekly_lost`, `monthly_lost`, `yearly_lost`, `total_lost`
