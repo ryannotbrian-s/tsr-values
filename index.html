@@ -511,7 +511,7 @@ body.still .ax-float,body.still .ax-banner{display:none}
         <div class="tmr" id="baitBox"><span class="lab">Bait shop restock</span><b id="baitOut">—</b><small id="baitAt"></small></div>
         <div class="tmr" id="weekBox"><span class="lab">Weekly leaderboard closes</span><b id="weekOut">—</b><small id="weekAt"></small></div>
       </div>
-      <p class="muted" style="margin-top:10px">The bait restock is a 60-minute cycle: at 0:00 it flips straight back to 60:00.</p>
+      <p class="muted" style="margin-top:10px">The bait restock is a 4-hour cycle anchored to 2:00 AM, 6:00 AM, 10:00 AM, 2:00 PM, 6:00 PM, and 10:00 PM Pacific time.</p>
     </div>
   </section>
   <section id="p-records" class="pane hide">
@@ -1512,7 +1512,7 @@ applyUI();buildSettings();
 
 /* ================= Update & Time ================= */
 const DEF_TZ="America/Vancouver";
-const BAIT_MINUTES=60;
+const BAIT_MINUTES=240;
 const WEEK_DAY=5, WEEK_HOUR=12, WEEK_MINUTE=1;
 const tzSel=document.getElementById("tzSel"),tzSearch=document.getElementById("tzSearch"),tzCount=document.getElementById("tzCount");
 const ALL_TZ=(()=>{
@@ -1572,16 +1572,27 @@ function nextWeekly(now){
 }
 const pad=n=>String(n).padStart(2,"0");
 const clockStr=s=>pad(Math.floor(s/60))+":"+pad(s%60);
+const baitStr=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${pad(m)}:${pad(x)}`;};
+function nextBait(now){
+  const p=partsOf(now,DEF_TZ);
+  const secs=p.hour*3600+p.minute*60+p.second;
+  const cycle=BAIT_MINUTES*60,offset=2*3600;
+  const nextSlot=Math.floor((secs-offset+cycle)/cycle)*cycle+offset;
+  let dayAdd=0,h=Math.floor(nextSlot/3600);
+  if(h>=24){dayAdd=Math.floor(h/24);h%=24;}
+  const d=new Date(Date.UTC(p.year,p.month-1,p.day)+dayAdd*864e5);
+  return pacificToUTC(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),h,0);
+}
 const weekStr=s=>{const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return `${d}d ${pad(h)}h ${pad(m)}m ${pad(x)}s`;};
 function tick(){
   const now=Date.now(),z=theTZ();
   document.getElementById("clockNow").textContent=zf(z,{hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true}).format(new Date(now));
   document.getElementById("clockDate").textContent=zf(z,{weekday:"long",year:"numeric",month:"long",day:"numeric"}).format(new Date(now));
-  const cycle=BAIT_MINUTES*60;
-  const bait=Math.max(0,cycle-(Math.floor(now/1000)%cycle));
-  document.getElementById("baitOut").textContent=clockStr(bait);
+  const baitTarget=nextBait(now);
+  const bait=Math.max(0,Math.floor((baitTarget-now)/1000));
+  document.getElementById("baitOut").textContent=baitStr(bait);
   document.getElementById("baitBox").classList.toggle("hot",bait<=60);
-  document.getElementById("baitAt").textContent="Restocks "+zf(z,{hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(now+bait*1000));
+  document.getElementById("baitAt").textContent="Restocks "+zf(z,{hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(baitTarget));
   const target=nextWeekly(now);
   const left=Math.max(0,Math.floor((target-now)/1000));
   document.getElementById("weekOut").textContent=weekStr(left);
