@@ -11,21 +11,24 @@ The index currently tracks **159 pets** (133 priced): Secret I, II, III and X, G
 
 This is an unofficial fan site. Most pet pictures are screenshots from [demand.gg](https://www.demand.gg/tapsim-reborn/values/pets), and the game art belongs to its creators.
 
-## Updating the Live Site
+## How the Files Work
 
-**Everything is in one file: `index.html`** (pages, prices, pet pictures and games). There are no other files to upload.
-
-1. Save the new `index.html` to your computer. If it is saved as `index (1).html` or `index-final.html`, rename it to exactly `index.html`.
-2. Open https://github.com/ryannotbrian-s/tsr-values
-3. Choose **Add file → Upload files** and drag in `index.html` (and `README.md` if it changed).
-4. Press **Commit changes**.
-5. Wait a few minutes, then refresh the live site with **Ctrl+Shift+R** (Windows) or **Cmd+Shift+R** (Mac).
+| File | What it is |
+|---|---|
+| `index.html` | The live site |
+| `pets/` | Pet pictures, one file each, so they load side by side |
+| `download/tsr-values.html` | The whole site in **one file**, pictures included. The live site never loads it; it is only for downloading |
 
 ## Downloading the Site
 
-On the live site, open the **Index** tab and press **⬇ Download site**. You get one `index.html` with everything in it. You can open it on your computer, or upload it to GitHub using the steps above. (You can also download it from the repository: open `index.html`, then press the download button.)
+On the live site, open the **Index** tab and press **⬇ Download site**. You get one `index.html` with everything in it, which opens on your computer without the `pets` folder. Logging in and fonts need an internet connection.
 
-Logging in and fonts need an internet connection.
+## Updating the Live Site
+
+- **Upload the one-file copy:** upload your edited file as `index.html` at the top of the repository. It works on its own.
+- **Keep the faster version:** edit `index.html` in the repository, which uses the `pets/` folder. `download/tsr-values.html` doesn't update by itself, so change it too.
+
+To upload: **Add file → Upload files → Commit changes**, wait a few minutes, then refresh with **Ctrl+Shift+R** (Windows) or **Cmd+Shift+R** (Mac).
 
 ## Quick Start
 
@@ -33,9 +36,9 @@ Logging in and fonts need an internet connection.
 2. No build step or local server is required for the **Index**, **W / F / L**, **Leaderboard**, **Undervalued**, **Audit**, **Update & Time**, or **Settings** tabs.
 3. Optional: Click **Log in** in the top-right to create or sign into an account (powered by Supabase) so you can use the **Casino**, appear on the **Gambling Board**, and save entries in your **Records** tab.
 
-The header shows summary counts (tracked, priced, unpriced, disputed, under 5 exist), a creator button that opens a full-screen profile with an animated name, and an **Updated daily** button.
+The header shows summary counts (tracked, priced, unpriced, disputed, under 5 exist), a creator button that opens a profile card with live pet counts and the three most valuable pets, and an **Updated daily** button.
 
-**Publishing with GitHub Pages:** upload the newest HTML file to the repository as `index.html`. Pet pictures are built into the file, so no image folder is needed.
+**Publishing with GitHub Pages:** upload the newest HTML file to the repository as `index.html`. Keep the `pets` folder next to `index.html`.
 
 ## Tabs Overview
 
@@ -45,7 +48,7 @@ Pets are listed from **highest base price to lowest**, with unpriced pets at the
 
 - **Sort:** highest price, lowest price, A to Z, or rarest first
 - **Favorites:** click a pet, then **Add to favorites**. Use **Favorites only** to see just those. Saved on your device.
-- **↑ button:** jumps back to the top
+- **👆 TOP button:** tap it to jump back to the top
 
 - **Card view** (default): picture, tier, base value, Golden, Diamond and Rainbow prices, and exist count.
 - **Table view:** value, exist count, odds, demand, trend and source count, plus badges (`Needs Data`, `Disputed Odds`, `Estimated`, `3+ sources`, `Not confirmed`) and an `Evolved` label.
