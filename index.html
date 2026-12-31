@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tap Simulator: Reborn — value index</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👆</text></svg>">
+<meta name="description" content="Pet values, a Win/Fair/Loss trade checker and more for Tap Simulator: Reborn. Unofficial fan site.">
+<meta property="og:title" content="Tap Simulator: Reborn — Value Index">
+<meta property="og:description" content="Pet values, trade checker and more. Unofficial fan site.">
+<meta property="og:url" content="https://ryannotbrian-s.github.io/tsr-values/">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#0d0f12;--fg:#e8eaed;--muted:#9aa0a6;--line:#26292e;--card:#14171b;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#3b82f6;--grey:#9ca3af}
@@ -1039,7 +1044,7 @@ function render(){
     if(b==="estimated"&&!(p.conf<=2&&v!==null&&!p.disp))return false;
     if(b==="clean"&&!(p.conf>=3&&!p.disp))return false;
     return true;
-  }).sort((a,b)=>(V(b)??-1)-(V(a)??-1)||a.name.localeCompare(b.name));
+  }).filter(p=>!window.tsrFavOnly||window.tsrFavs.has(p.name)).sort(window.tsrCmp||((a,b)=>(V(b)??-1)-(V(a)??-1)||a.name.localeCompare(b.name)));
   document.getElementById("count").textContent=rows.length+" of "+D.length+" entries";
   document.getElementById("rows").innerHTML=rows.map(p=>{const v=V(p);return `<tr>
     <td><span class="nm">${p.name}</span> ${badge(p)}${evoTag(p)}${p.note.includes("not confirmed")?' <span class="badge b-disputed">Not confirmed</span>':""}${thin(p)?' <span class="badge b-low">thin</span>':''}</td>
@@ -3718,9 +3723,13 @@ tick();
 })();
 </script>
 <style id="addonCss">
-/* smoother scrolling: a still background layer, and off-screen cards are not drawn */
+#tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#tools select{padding:6px 10px;border-radius:10px}
+#tools a.act{text-decoration:none;display:inline-block}
+#toTop{position:fixed;right:16px;bottom:16px;z-index:40;width:46px;height:46px;border-radius:50%;border:3px solid #232a63;background:#ffd21f;color:#232a63;font-size:22px;font-weight:800;cursor:pointer}
+#toTop[hidden]{display:none}
+/* smoother scrolling: a still background layer */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:inherit;background-attachment:scroll}
-.pcard{content-visibility:auto;contain-intrinsic-size:auto 390px}
 #petGrid .tier,#petGrid .tier::after,#rows .tier,#rows .tier::after{animation:none!important}
 body{background-attachment:scroll!important}
 .pimg i{font-style:normal}.pimg{background:#12151c;display:inline-grid;place-items:center;width:52px;height:52px;border-radius:12px;border:2px solid var(--ink);margin-right:8px;vertical-align:middle;position:relative;overflow:hidden;color:#fff;font-weight:800;font-size:13px;text-shadow:0 1px 2px #0008;flex:none}
@@ -3772,7 +3781,7 @@ body{background-attachment:scroll!important}
         const init = p.name.replace(/[^A-Za-z0-9 ]/g, "").split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
     const s = slug(p.name);
     const src = PET_IMG[s] || (missing.has(s) ? "" : `pets/${s}.png`);
-    return `<span class="pimg${big ? " big" : ""}${PET_IMG[s] ? "" : " plate"}"${PET_GLOW[s] ? ` style="--g:${PET_GLOW[s]}"` : ""} aria-hidden="true">${PET_IMG[s] ? "" : `<i>${init}</i>`}${src ? `<img alt="" loading="lazy" decoding="async" src="${src}" data-slug="${s}">` : ""}</span>`;
+    return `<span class="pimg${big ? " big" : ""}${PET_IMG[s] ? "" : " plate"}"${PET_GLOW[s] ? ` style="--g:${PET_GLOW[s]}"` : ""} aria-hidden="true">${PET_IMG[s] ? "" : `<i>${init}</i>`}${src ? `<img alt="" decoding="async" src="${src}" data-slug="${s}">` : ""}</span>`;
   };
   document.addEventListener("error", e => { const s = e.target.dataset && e.target.dataset.slug; if (s) { missing.add(s); e.target.remove(); } }, true);
 
@@ -3838,7 +3847,7 @@ body{background-attachment:scroll!important}
     });
     grid.hidden = !cards; box.hidden = cards;
     btn.textContent = cards ? "☰ Table view" : "▦ Card view";
-    grid.innerHTML = cards ? shown.map(p => `<button type="button" class="pcard" data-pet="${p.i}" style="--g:${PET_GLOW[slug(p.name)] || "#4b5568"}">${pic(p)}<b title="${esc(p.name)}">${esc(p.name)}</b><span class="tier t-${p.tier.toLowerCase().replace(/ /g, "-")}">${esc(p.tier)}</span><span class="val${V(p) === null ? " none" : ""}">${V(p) === null ? (OC.has(p.name) ? "O/C" : "N/A") : fmt(V(p))}</span>${V(p) === null ? "" : `<span class="vars">${["Golden","Diamond","Rainbow"].map(v => `<span>${v}<em>${fmt(Math.round(price(p, v, "None", "", "").total))}</em></span>`).join("")}</span>`}<span class="ex">${p.ex === null ? "Exists: —" : "Exists: " + fmt(p.ex)}</span></button>`).join("") : "";
+    grid.innerHTML = cards ? shown.map(p => `<button type="button" class="pcard" data-pet="${p.i}" style="--g:${PET_GLOW[slug(p.name)] || "#4b5568"}">${pic(p)}<b title="${esc(p.name)}">${window.tsrFavs?.has(p.name) ? "★ " : ""}${esc(p.name)}</b><span class="tier t-${p.tier.toLowerCase().replace(/ /g, "-")}">${esc(p.tier)}</span><span class="val${V(p) === null ? " none" : ""}">${V(p) === null ? (OC.has(p.name) ? "O/C" : "N/A") : fmt(V(p))}</span>${V(p) === null ? "" : `<span class="vars">${["Golden","Diamond","Rainbow"].map(v => `<span>${v}<em>${fmt(Math.round(price(p, v, "None", "", "").total))}</em></span>`).join("")}</span>`}<span class="ex">${p.ex === null ? "Exists: —" : "Exists: " + fmt(p.ex)}</span></button>`).join("") : "";
   }
   btn.onclick = () => { cards = !cards; try { localStorage.setItem("tsr_view", cards ? "cards" : "table"); } catch (e) {} decorate(); };
   const open = e => { const el = e.target.closest("[data-pet]"); if (el) openPet(D[+el.dataset.pet]); };
@@ -3856,6 +3865,44 @@ body{background-attachment:scroll!important}
   const note = document.createElement("p"); note.className = "fan-note"; note.textContent = "Unofficial fan site. Not made or endorsed by the makers of Tap Simulator or by Roblox. Most pet pictures are screenshots from demand.gg; the game art belongs to its creators.";
   (document.querySelector("footer") || document.body).append(note);
   decorate(); drawLog();
+
+  /* sort, favourites, download, back to top, and trade tools */
+  let favs; try { favs = new Set(JSON.parse(localStorage.getItem("tsr_favs")) || []); } catch (e) { favs = new Set(); }
+  window.tsrFavs = favs;
+  const bar = document.createElement("div"); bar.id = "tools";
+  bar.innerHTML = `<select id="sortBy" aria-label="Sort pets"><option value="hi">Highest price</option><option value="lo">Lowest price</option><option value="az">A to Z</option><option value="rare">Rarest first</option></select><button type="button" class="act" id="favBtn" aria-pressed="false">☆ Favorites only</button>${location.protocol === "file:" ? "" : `<a class="act" id="dlBtn" href="${location.pathname}" download="index.html">⬇ Download site</a>`}`;
+  btn.before(bar); bar.append(btn);
+  const by = (x, y) => x.name.localeCompare(y.name);
+  const val = (p, none) => V(p) === null ? none : V(p);
+  const SORTS = { hi: null, lo: (a, b) => val(a, Infinity) - val(b, Infinity) || by(a, b), az: by, rare: (a, b) => (a.ex ?? Infinity) - (b.ex ?? Infinity) || by(a, b) };
+  $("sortBy").onchange = e => { window.tsrCmp = SORTS[e.target.value]; render(); };
+  $("favBtn").onclick = e => { window.tsrFavOnly = !window.tsrFavOnly; e.target.setAttribute("aria-pressed", String(!!window.tsrFavOnly)); e.target.textContent = window.tsrFavOnly ? "★ Showing favorites" : "☆ Favorites only"; render(); };
+  const star = document.createElement("button"); star.type = "button"; star.className = "act"; star.id = "plFav";
+  let current = null;
+  const label = () => star.textContent = favs.has(current) ? "★ Remove from favorites" : "☆ Add to favorites";
+  const seen = e => { const el = e.target.closest("[data-pet]"); if (!el) return; current = D[+el.dataset.pet].name; label(); $("plGive").after(star); };
+  tbody.addEventListener("click", seen); grid.addEventListener("click", seen); tbody.addEventListener("keydown", e => { if (e.key === "Enter") seen(e); });
+  star.onclick = () => { favs.has(current) ? favs.delete(current) : favs.add(current); try { localStorage.setItem("tsr_favs", JSON.stringify([...favs])); } catch (e) {} label(); render(); };
+
+  const top = document.createElement("button"); top.type = "button"; top.id = "toTop"; top.textContent = "↑"; top.setAttribute("aria-label", "Back to top"); top.hidden = true;
+  top.onclick = () => scrollTo({ top: 0, behavior: "smooth" }); document.body.append(top);
+  addEventListener("scroll", () => { top.hidden = scrollY < 600; }, { passive: true });
+
+  const row = $("wflSaveRec").parentElement, msg = $("wflSaveMsg");
+  const copy = document.createElement("button"); copy.type = "button"; copy.className = "act"; copy.id = "copyTrade"; copy.textContent = "Copy for Discord";
+  const clear = document.createElement("button"); clear.type = "button"; clear.className = "act"; clear.id = "clearTrade"; clear.textContent = "Clear trade";
+  $("wflSaveRec").after(copy, clear);
+  const side = id => [...document.querySelectorAll(`#${id} .line`)].map(readLine).filter(r => !r.blank);
+  const list = rs => rs.map(r => r.isToken ? `• ${fmt(r.total)} tokens` : `• ${[r.p.name, r.v !== "Normal" ? r.v : "", r.m !== "None" ? r.m : "", r.tag, r.serial ? "#" + r.serial : "", r.signed ? "signed" : ""].filter(Boolean).join(" ")}: ${r.total === null ? "no value" : fmt(r.total)}`).join("\n");
+  copy.onclick = async () => {
+    const a = side("sideA"), b = side("sideB");
+    if (!a.length || !b.length) { msg.textContent = "Add something to both sides first."; return; }
+    const sum = rs => fmt(rs.reduce((t, r) => t + (r.total ?? 0), 0));
+    const text = `**You give** (${sum(a)})\n${list(a)}\n\n**You get** (${sum(b)})\n${list(b)}\n\n${$("verdict").firstChild?.textContent || ""}`;
+    try { await navigator.clipboard.writeText(text); msg.textContent = "Copied! Paste it into Discord."; } catch (e) { prompt("Copy this:", text); }
+  };
+  clear.onclick = () => { document.querySelectorAll("#sideA .line, #sideB .line").forEach(l => l.remove()); msg.textContent = ""; calc(); };
+  render();
 })();
 </script>
 </body>

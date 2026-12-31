@@ -1,4 +1,3 @@
-[README (5).md](https://github.com/user-attachments/files/36945041/README.5.md)
 # tsr-values
 # Tap Simulator: Reborn — Value Index (`index.html`)
 
@@ -11,6 +10,22 @@ Created by **RyanNotBrians** (Roblox username `Dfw_Crypt0`) with the help of AI 
 The index currently tracks **159 pets** (133 priced): Secret I, II, III and X, Godly, Leaderboard, Release and Unknown tiers. Values are estimates in tokens, not guaranteed trade prices.
 
 This is an unofficial fan site. Most pet pictures are screenshots from [demand.gg](https://www.demand.gg/tapsim-reborn/values/pets), and the game art belongs to its creators.
+
+## Updating the Live Site
+
+**Everything is in one file: `index.html`** (pages, prices, pet pictures and games). There are no other files to upload.
+
+1. Save the new `index.html` to your computer. If it is saved as `index (1).html` or `index-final.html`, rename it to exactly `index.html`.
+2. Open https://github.com/ryannotbrian-s/tsr-values
+3. Choose **Add file → Upload files** and drag in `index.html` (and `README.md` if it changed).
+4. Press **Commit changes**.
+5. Wait a few minutes, then refresh the live site with **Ctrl+Shift+R** (Windows) or **Cmd+Shift+R** (Mac).
+
+## Downloading the Site
+
+On the live site, open the **Index** tab and press **⬇ Download site**. You get one `index.html` with everything in it. You can open it on your computer, or upload it to GitHub using the steps above. (You can also download it from the repository: open `index.html`, then press the download button.)
+
+Logging in and fonts need an internet connection.
 
 ## Quick Start
 
@@ -27,6 +42,10 @@ The header shows summary counts (tracked, priced, unpriced, disputed, under 5 ex
 ### 1. Index
 
 Pets are listed from **highest base price to lowest**, with unpriced pets at the bottom.
+
+- **Sort:** highest price, lowest price, A to Z, or rarest first
+- **Favorites:** click a pet, then **Add to favorites**. Use **Favorites only** to see just those. Saved on your device.
+- **↑ button:** jumps back to the top
 
 - **Card view** (default): picture, tier, base value, Golden, Diamond and Rainbow prices, and exist count.
 - **Table view:** value, exist count, odds, demand, trend and source count, plus badges (`Needs Data`, `Disputed Odds`, `Estimated`, `3+ sources`, `Not confirmed`) and an `Evolved` label.
@@ -56,7 +75,7 @@ Compare what **You give** vs. what **You get**. Both sides start empty: use **+ 
 
 - **Multipliers** apply multiplicatively, then each line rounds up.
 - **Variants:** Normal `1×`, Golden `3.5×`, Diamond `6.5×`, Rainbow `11×`
-- **Mutations:** Shiny / Ghost / Haunted `1.4×`, Frost / Cursed `1.9×`, Bloodmoon / Electric / Void `2×`, Aurora / Galaxy `2.9×`
+- **Mutations:** Shiny / Ghost / Haunted `1.4×`, Frost / Cursed `1.9×`, Bloodmoon / Electric / Void `2×`, Aurora / Galaxy `2.9×`, Halloween `2.1×`, Gearworks `2.9×`
 - **Event tags:** Halloween, Limited, Christmas. These are labels only and add no value.
 - **Serial / Rank #** (1 to 1,000): `#1` is `1.55×`, `#2` is `1.2×`, `#3`, `67`, `69`, `100`, `420` and `911` are `1.1×`
 - **Signed:** `1.55×`, with an optional signer name
@@ -66,7 +85,8 @@ Compare what **You give** vs. what **You get**. Both sides start empty: use **+ 
 
   | Pet | Combination | Tokens |
   |---|---|---|
-  | Nevermore (1 of 1) | Diamond Cursed | 52,200 |
+  | Nevermore | Diamond Cursed | 27,226 (42,200 at #1) |
+  | Witches Hat (#1) | Golden Halloween | 35,700 |
   | Lucky Horseshoe | Diamond | 7,000 |
   | Snow-Capped Evergreen Colossus | Golden Cursed | 4,200 |
   | Arch Angel | Rainbow | 2,750 |
@@ -92,6 +112,8 @@ Compare what **You give** vs. what **You get**. Both sides start empty: use **+ 
 
 - **Evolved dropdown:** appears for pets with evolved forms. An evolved form with no price is estimated from the base price × power.
 - **Verdict** (`ratio = give / get`): below `0.8` is a **Win**, above `1.25` is a **Loss**, in between is **Fair**. A trade containing an unpriced pet isn't judged.
+- **Copy for Discord:** copies both sides, totals and the result as a message.
+- **Clear trade:** empties both sides.
 - **Add to records:** when logged in, saves the trade and result to your **Records** tab.
 
 ### 3. Leaderboard
@@ -232,6 +254,7 @@ All preferences are saved locally in your browser (`localStorage`):
   - `tsr_recref_<userId>` — Time of the last Records refresh
   - `tsr_redeem_<userId>` — Redeemed rewards
   - `tsr_view` — Card or table view
+  - `tsr_favs` — Favorite pets
   - `tsr_plaza` — Your Trade Plaza sales log
 - **Cloud (Supabase):**
   - User authentication and `profiles` table (username, balance, cooldowns, and gained/lost totals for the Gambling Board and Records tab).
